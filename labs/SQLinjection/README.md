@@ -1,25 +1,36 @@
-# SQL Injection — Reference & Labs
+# SQL Injection — Reference & Range
 
-A self-contained, local practice environment for SQL injection: a single-page **reference**
-plus three **intentionally vulnerable** MySQL-backed mini-labs. Each lab has a flag; your job
-is to dump it.
+A local, intentionally vulnerable SQL injection range: a single-page **reference** plus **nine themed
+shops**, each hiding one SQL injection in an ordinary feature. The technique and the engine are **not
+labelled** — probe the parameter, fingerprint the backend, and dump the flag. Three database engines
+are in play: **MySQL, PostgreSQL and SQLite**.
 
-> ⚠️ **Intentionally vulnerable. Run it locally only (loopback).** The queries are built by
-> string concatenation on purpose. Never expose this to a network.
+> ⚠️ **Intentionally vulnerable. Run it locally only (loopback).** Every query is built by string
+> concatenation on purpose. Never expose this to a network.
 
-## Labs
+## The shops
 
-| Lab | Technique | Endpoint | Goal |
-|-----|-----------|----------|------|
-| `/labs/union` | UNION-based | `/labs/union/api?q=` | UNION the flag out of `secret` |
-| `/labs/error` | Error-based | `/labs/error/api?q=` | Leak the flag in a SQL error (`extractvalue`) |
-| `/labs/blind` | Blind boolean | `/labs/blind/api?q=`  | Extract the flag from true/false responses |
+Each shop injects into a search (`?q=` / `?doc=` …) or a lookup; the injectable endpoint is
+`/labs/<shop>/api?<param>=`. The vulnerability type is hidden — if you get stuck, each shop has an
+in-page **Hints** button with progressive hints.
 
-Each lab is a real HTTP endpoint, so you can attack it **by hand in the browser** and **with the
-scripts** in `scripts/`. Flags live in a `secret` table inside each lab's database
-(`lab_union`, `lab_error`, `lab_blind`).
+| Shop | Feature | Endpoint |
+|------|---------|----------|
+| FreshMart   | supermarket search      | `/labs/freshmart/api?q=` |
+| CinePlex    | film lookup             | `/labs/cineplex/api?q=` |
+| GoalZone    | fan-handle checker      | `/labs/goalzone/api?handle=` |
+| Pageturner  | bookshop search         | `/labs/bookstore/api?q=` |
+| MediCart    | medicine lookup         | `/labs/pharmacy/api?q=` |
+| SkyHop      | booking-reference check | `/labs/skyhop/api?code=` |
+| SlicePoint  | pizza menu search       | `/labs/slicepoint/api?q=` |
+| WaxWorks    | record search           | `/labs/waxworks/api?q=` |
+| Pixel Palace| gamertag check          | `/labs/pixelpalace/api?tag=` |
 
-## Quick start (Docker — nothing to install but Docker)
+Between them they cover **UNION / error-based / blind** on **MySQL / PostgreSQL / SQLite** (nine
+combinations). Flags are neutral `FLAG{sqli_…}` so a captured flag never gives the technique away.
+Submit flags per shop or from the landing bar; progress (X/9) is tracked in your browser.
+
+## Quick start (Docker)
 
 ```bash
 docker compose up --build
@@ -27,63 +38,40 @@ docker compose up --build
 http://127.0.0.1:8000
 ```
 
-That brings up MariaDB + the app; the app seeds the databases and serves everything.
+Brings up MariaDB + PostgreSQL + the app; the app seeds every database (SQLite lives in a file inside
+the app) and serves everything.
 
-## Without Docker (you already have MySQL/MariaDB)
+## The scripts
 
-```bash
-pip install -r requirements.txt
-MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_USER=root MYSQL_PASSWORD=yourpass \
-python3 server.py
-# open http://127.0.0.1:8000
-```
-
-The app creates the lab databases and seeds the flags on startup (the DB user needs
-`CREATE DATABASE`).
-
-## Using the scripts against the labs
-
-The injection point is the `q` parameter; point the scripts at `?q=*`.
+The multi-engine helpers in `scripts/` solve any shop — just set `--engine` and point them at the
+`api` endpoint. Examples are in `SOLUTIONS.md`. In short:
 
 ```bash
-# UNION — find columns (3) and the visible one (2) by hand, then dump:
-python3 scripts/sqli_union_multi.py --engine mysql \
-  --url 'http://127.0.0.1:8000/labs/union/api?q=*' --cols 3 --vis 2 --table secret --dumpcols flag
-
-# ERROR — just the engine:
-python3 scripts/sqli_error_multi.py --engine mysql \
-  --url 'http://127.0.0.1:8000/labs/error/api?q=*' --table secret --dumpcols flag
-
-# BLIND — oracle is the "No such user" text:
-python3 scripts/sqli_boolean.py --engine mysql \
-  --url 'http://127.0.0.1:8000/labs/blind/api?q=*' --false-mark 'No such user' \
-  --expr "(SELECT flag FROM secret)"
-```
-
-Each script also has `-h`.
-
-## Layout
-
-```
-.
-├── server.py            # the app (serves reference + 3 vulnerable labs)
-├── reference/
-│   └── index.html       # the SQL injection reference (static)
-├── scripts/             # multi-engine helper scripts (union / error / blind)
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── README.md
-└── SOLUTIONS.md         # flags + payloads (spoilers)
+python3 scripts/sqli_union_multi.py  --engine <mysql|postgres|sqlite> --url '…/api?q=*' --cols 3 --vis 2 --table secret --dumpcols flag
+python3 scripts/sqli_error_multi.py  --engine <…> --url '…/api?q=*' --table secret --dumpcols flag
+python3 scripts/sqli_boolean.py      --engine <…> --url '…/api?<param>=*' --false-mark '<false word>' --expr "(SELECT flag FROM secret)"
 ```
 
 ## The reference
 
-`/reference` is a single, offline HTML page: engine fingerprinting, UNION / error / blind
-payloads per engine (MySQL, PostgreSQL, MSSQL, Oracle, SQLite), bypass/WAF tricks and the
-scripts' usage. Filter by engine, toggle light/dark, copy any payload.
+`/reference` is a single offline page: engine fingerprinting, UNION / error / blind payloads per
+engine (MySQL, PostgreSQL, MSSQL, Oracle, SQLite), WAF/bypass tricks and the scripts' usage.
+
+## Layout
+
+```
+labs/SQLinjection/
+├── docker-compose.yml   # MariaDB + PostgreSQL + the app
+├── Dockerfile
+├── requirements.txt     # PyMySQL + psycopg2
+├── server.py            # the app: landing + 9 themed shops + injectable APIs
+├── reference/index.html # the SQL injection reference (static, offline)
+├── scripts/             # multi-engine helpers (union / error / blind)
+├── README.md
+└── SOLUTIONS.md         # flags + payloads (spoilers)
+```
 
 ## Notes
 
 - For authorized testing and self-study only.
-- Flags and intended solutions are in `SOLUTIONS.md` — try the labs first.
+- Flags and intended solutions are in `SOLUTIONS.md` — try the shops (and the Hints) first.

@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 *.swp
 .DS_Store
+data/
+__pycache__/
+*.pyc

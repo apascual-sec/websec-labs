@@ -8,7 +8,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-    # DB is only reachable by the app on the compose network; no host port on purpose.
+    # only reachable by the app on the compose network; no host port on purpose
+
+  pg:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: labpass
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   app:
     build: .
@@ -17,9 +27,15 @@ services:
       MYSQL_PORT: "3306"
       MYSQL_USER: root
       MYSQL_PASSWORD: labpass
+      PG_HOST: pg
+      PG_PORT: "5432"
+      PG_USER: postgres
+      PG_PASSWORD: labpass
       PORT: "8000"
     ports:
       - "127.0.0.1:8000:8000"   # loopback only — do NOT expose to a network
     depends_on:
       db:
+        condition: service_healthy
+      pg:
         condition: service_healthy
