@@ -6,10 +6,10 @@ set -e
 mkdir -p /var/log/apache2
 chmod 755 /var/log/apache2
 
-# Seed the "read the access log" lab with a leaked session token.
-cat > /var/log/apache2/readlog.log <<'LOG'
+# Seed the audit lab's log with a leaked session token.
+cat > /var/log/apache2/audit.log <<'LOG'
 10.0.0.9 - - [21/Nov/2026:09:41:02 +0000] "GET /assets/app.js HTTP/1.1" 200 1810 "-" "Mozilla/5.0"
-10.0.0.9 - admin [21/Nov/2026:09:41:17 +0000] "GET /login?user=admin&token=FLAG{t0ken_leaked_in_access_log} HTTP/1.1" 302 0 "-" "curl/8.4.0"
+10.0.0.9 - admin [21/Nov/2026:09:41:17 +0000] "GET /login?user=admin&token=FLAG{inclusio_c05d9342} HTTP/1.1" 302 0 "-" "curl/8.4.0"
 10.0.0.9 - - [21/Nov/2026:09:41:20 +0000] "GET /dashboard HTTP/1.1" 200 2044 "-" "Mozilla/5.0"
 LOG
 

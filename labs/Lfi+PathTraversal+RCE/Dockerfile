@@ -9,10 +9,10 @@ COPY src/                  /var/www/html/
 # come from the environment (see docker-compose.yml) so they need code exec.
 RUN set -eux; \
     mkdir -p /flags; \
-    printf 'FLAG{null_byte_truncat3s_the_suffix}\n' > /flags/nullbyte.flag; \
-    printf 'FLAG{absolut3_path_no_travers4l}\n'     > /flags/absolute.flag; \
-    printf 'FLAG{d0uble_url_encode_bypass}\n'       > /flags/double.flag; \
-    printf 'FLAG{nested_dotdot_surviv3s_strip}\n'   > /flags/nested.flag; \
+    printf 'FLAG{inclusio_a3f90c17}\n' > /flags/load.flag; \
+    printf 'FLAG{inclusio_7c21b8e4}\n' > /flags/download.flag; \
+    printf 'FLAG{inclusio_1f6d4a90}\n' > /flags/lang.flag; \
+    printf 'FLAG{inclusio_9b03e7c5}\n' > /flags/docs.flag; \
     chmod 755 /flags; \
     chmod 644 /flags/*.flag; \
     chmod +x /usr/local/bin/entrypoint.sh; \

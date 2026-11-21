@@ -1,0 +1,43 @@
+<?php require __DIR__.'/../lib.php';
+$s = $_GET['src'] ?? 'pages/home.php';
+chdir('/var/www/html');
+ob_start();
+include($s);
+$out = ob_get_clean();
+$val = $_GET['src'] ?? '';
+$css = '
+body{background:#120812}
+.ts{max-width:860px;margin:32px auto;padding:0 20px}
+.ts h1{font-size:21px;margin:0 0 2px;background:linear-gradient(90deg,#e05aa8,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ts .sub{color:#9a7a92;font-size:13px;margin-bottom:18px}
+.swatches{display:flex;gap:10px;margin-bottom:18px}
+.sw{width:54px;height:54px;border-radius:12px;border:1px solid #3a2436}
+.hero2{border:1px solid #3a2436;border-radius:16px;background:linear-gradient(180deg,#1c0f1a,#140a13);padding:18px 20px}
+.src{display:flex;gap:8px;margin-bottom:14px}
+.src input{flex:1;background:#0f0810;border:1px solid #3a2436;color:#f0d6ea;border-radius:9px;padding:9px 12px;font-family:ui-monospace,monospace;font-size:12.5px;outline:none}
+.src button{background:linear-gradient(90deg,#e05aa8,#8b5cf6);color:#1a0612;border:0;border-radius:9px;padding:9px 16px;font-weight:700;cursor:pointer}
+.url{font-family:ui-monospace,monospace;font-size:11.5px;color:#7a5870;margin-bottom:8px;overflow-x:auto;white-space:nowrap}
+.pv{border:1px solid #3a2436;background:#0f0810;border-radius:10px;padding:14px 16px;font-family:ui-monospace,monospace;
+  font-size:12.4px;color:#d0b0c6;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
+.lbl{color:#9a7a92;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 0 7px}
+.sf button{background:linear-gradient(90deg,#e05aa8,#8b5cf6);color:#1a0612}
+.sf .sol{color:#e05aa8;border-color:#5a2a4a;background:#1c0f1a}
+.climb{color:#7a5870}
+';
+doc_open('Theme Proxy', $css);
+echo '<div class="ts"><h1>Theme Store</h1><div class="sub">Apply a theme by loading it from a source.</div>';
+echo '<div class="swatches">';
+foreach (['#e05aa8','#8b5cf6','#2bd4a0','#6cb6ff','#e0a54a'] as $col)
+    echo '<div class="sw" style="background:linear-gradient(135deg,'.$col.',#00000033)"></div>';
+echo '</div>';
+echo '<div class="hero2"><form method="get" class="src"><input name="src" value="'.htmlspecialchars($val).'" placeholder="theme source…" autocomplete="off"><button>Apply</button></form>';
+echo '<div class="url">'.current_url().'</div>';
+echo '<div class="lbl">Preview</div><div class="pv">'.htmlspecialchars($out).'</div>';
+echo hints_block([
+  'It executes what it loads, and remote sources are allowed (<code>allow_url_include</code>).',
+  'You do not even need to host a file — a wrapper can carry your PHP inline.',
+  'Use <code>data://text/plain;base64,&lt;payload&gt;</code> where the payload runs <code>$_GET[&#39;c&#39;]</code>, then pass your command via <code>&amp;c=</code>. The flag is in the environment.',
+]);
+echo submit_form('theme');
+echo '<a class="climb" href="/">← all challenges</a></div></div>';
+doc_close();

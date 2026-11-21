@@ -4,7 +4,7 @@ services:
     environment:
       # The two RCE labs read their flag from the process environment,
       # so you can only get them by actually executing a command.
-      RCE_FLAG: "FLAG{l0g_pois0ning_to_rce}"
-      RFI_FLAG: "FLAG{rfi_data_wrapper_inline_rce}"
+      RCE_FLAG: "FLAG{inclusio_6a1e7b88}"
+      RFI_FLAG: "FLAG{inclusio_2d94f0a3}"
     ports:
       - "127.0.0.1:8001:80"   # loopback only — do NOT expose to a network
