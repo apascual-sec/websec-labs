@@ -1,0 +1,10 @@
+services:
+  lfi:
+    build: .
+    environment:
+      # The two RCE labs read their flag from the process environment,
+      # so you can only get them by actually executing a command.
+      RCE_FLAG: "FLAG{l0g_pois0ning_to_rce}"
+      RFI_FLAG: "FLAG{rfi_data_wrapper_inline_rce}"
+    ports:
+      - "127.0.0.1:8001:80"   # loopback only — do NOT expose to a network
