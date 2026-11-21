@@ -87,6 +87,11 @@ function try_form(string $param, string $value, string $placeholder = ''): strin
     return "<form method=\"get\" class=\"tryf\"><input name=\"$p\" value=\"$v\" placeholder=\"$ph\" autocomplete=\"off\"><button>Go</button></form>";
 }
 
+// Objective banner — states the concrete target (file/path/value) so the player isn't guessing.
+function objective(string $html): string {
+    return "<div class=\"obj\"><b>Objective</b><span>$html</span></div>";
+}
+
 // Collapsible "Hints" button. Each hint opens on its own, so the player takes only what they need.
 // Hints nudge toward the technique — they never hand over the flag.
 function hints_block(array $hints): string {

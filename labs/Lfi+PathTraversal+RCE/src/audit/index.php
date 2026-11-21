@@ -4,24 +4,28 @@ $c = @file_get_contents(__DIR__.'/../pages/'.$f);
 $out = $c === false ? (error_get_last()['message'] ?? 'Record not found.') : $c;
 $val = $_GET['view'] ?? '';
 $css = '
-body{background:#0d0809}
-.sec{max-width:900px;margin:28px auto;padding:0 20px}
-.sechdr{display:flex;align-items:center;gap:12px;border:1px solid #3a1e1e;background:linear-gradient(180deg,#1a0f10,#140b0c);border-radius:12px 12px 0 0;padding:14px 18px;border-bottom:0}
-.dot{width:9px;height:9px;border-radius:50%;background:#e0665a;box-shadow:0 0 10px #e0665a}
-.sechdr h1{font-size:16px;margin:0;color:#f0d6d2;letter-spacing:.3px}
-.sechdr .b{margin-left:auto;font-size:11px;color:#b5726a;border:1px solid #3a1e1e;border-radius:20px;padding:3px 10px}
+body{--accent:#e0665a;--accent-d:#b23c30;background:#0d0708}
+.sec{max-width:920px;margin:26px auto;padding:0 20px}
+.sechdr{display:flex;align-items:center;gap:13px;border:1px solid #3a1e1e;background:linear-gradient(180deg,#1c1011,#150b0c);
+  border-radius:14px 14px 0 0;padding:15px 18px;border-bottom:0}
+.sechdr h1{font-size:16px;margin:0;color:#f3dcd8;letter-spacing:.3px}
+.sechdr .s{color:#b5726a;font-size:12px}
+.sechdr .b{margin-left:auto;font-size:11px;color:#e0a59c;border:1px solid #5a2a26;border-radius:20px;padding:3px 11px;display:flex;align-items:center;gap:7px}
+.sechdr .b::before{content:"";width:8px;height:8px;border-radius:50%;background:#e0665a;box-shadow:0 0 10px #e0665a}
+.objwrap{border-left:1px solid #3a1e1e;border-right:1px solid #3a1e1e;background:#120b0c;padding:14px 18px 0}
 .query{display:flex;gap:8px;border:1px solid #3a1e1e;background:#120b0c;padding:12px 18px}
-.query input{flex:1;background:#0a0607;border:1px solid #3a1e1e;color:#f0d6d2;border-radius:7px;padding:8px 11px;font-family:ui-monospace,monospace;font-size:12.5px;outline:none}
-.query button{background:#2a1413;border:1px solid #3a1e1e;color:#e0a59c;border-radius:7px;padding:8px 14px;cursor:pointer}
-.console{border:1px solid #3a1e1e;border-top:0;border-radius:0 0 12px 12px;background:#0a0607;padding:14px 18px;
-  font-family:ui-monospace,monospace;font-size:12.4px;color:#c99;white-space:pre-wrap;word-break:break-word;max-height:440px;overflow:auto}
+.query input{flex:1;background:#0b0708;border:1px solid #3a1e1e;color:#f3dcd8;border-radius:7px;padding:9px 11px;font-family:ui-monospace,monospace;font-size:12.5px;outline:none}
+.query input:focus{border-color:#b23c30}
+.query button{background:#2a1413;border:1px solid #5a2a26;color:#e0a59c;border-radius:7px;padding:9px 15px;cursor:pointer}
+.console{border:1px solid #3a1e1e;border-top:0;border-radius:0 0 14px 14px;background:#0b0708;padding:14px 18px;
+  font-family:ui-monospace,monospace;font-size:12.4px;color:#cf9d97;white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto}
 .url{font-family:ui-monospace,monospace;font-size:11.5px;color:#7a4d48;margin:14px 0 0;overflow-x:auto;white-space:nowrap}
-.sf button{background:#e0665a;color:#2a0d0a}.sf .sol{color:#e0a59c;border-color:#5a2a26;background:#1a0f10}
 .climb{color:#7a4d48}
 ';
 doc_open('Audit Log', $css);
 echo '<div class="sec">';
-echo '<div class="sechdr"><span class="dot"></span><h1>Security · Audit Console</h1><span class="b">restricted</span></div>';
+echo '<div class="sechdr"><div class="fbadge">⎙</div><div><h1>Security · Audit Console</h1><div class="s">request &amp; access records</div></div><span class="b">restricted</span></div>';
+echo '<div class="objwrap">'.objective('Recover the session token that leaked into this feature\'s Apache log.').'</div>';
 echo '<form method="get" class="query"><input name="view" value="'.htmlspecialchars($val).'" placeholder="record name…" autocomplete="off"><button>View</button></form>';
 echo '<div class="console">'.htmlspecialchars($out).'</div>';
 echo '<div class="url">'.current_url().'</div>';

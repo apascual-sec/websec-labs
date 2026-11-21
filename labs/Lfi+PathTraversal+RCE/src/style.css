@@ -113,3 +113,13 @@ footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
 .hint[open]>summary::before{content:"\25BE "}
 .hint p{margin:0 0 11px;font-size:13px;color:var(--soft);line-height:1.6}
 .hint code{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:5px;padding:1px 5px;font-size:12px;color:var(--accent)}
+
+/* Objective banner — tells the player what to reach. Adopts each page's --accent. */
+.obj{display:flex;gap:11px;align-items:baseline;border:1px solid var(--border);border-left:3px solid var(--accent);
+  background:rgba(255,255,255,.035);border-radius:10px;padding:12px 15px;margin:0 0 16px;font-size:13.2px;color:var(--soft);line-height:1.6}
+.obj b{color:var(--accent);text-transform:uppercase;font-size:10.5px;letter-spacing:1px;flex:none;align-self:center}
+.obj code{background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--accent)}
+/* icon badge + meta chip some pages use in their header */
+.fbadge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-d));flex:none;
+  display:flex;align-items:center;justify-content:center;color:#05120d;font-weight:800;font-size:15px}
+.chip2{font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:20px;padding:3px 11px}
