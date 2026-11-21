@@ -1,0 +1,5 @@
+# Dev file server: route WebDAV PUT uploads to the handler. GET/POST serve normally
+# (so an uploaded .php executes). Needs mod_rewrite + AllowOverride All (set in app.conf).
+RewriteEngine On
+RewriteCond %{REQUEST_METHOD} =PUT
+RewriteRule ^(.*)$ /u_putdav/_put.php [L]
