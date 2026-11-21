@@ -11,8 +11,8 @@ and dump the flags by hand or with the helper scripts.
 
 | Module | What it covers | Run |
 |--------|----------------|-----|
-| [`labs/sqli`](labs/sqli) | SQL injection — UNION / error / blind, multi-engine reference, helper scripts | `cd labs/sqli && docker compose up --build` → http://127.0.0.1:8000 |
-| [`labs/lfi`](labs/lfi)   | File inclusion — path traversal, LFI/RFI, wrappers, log poisoning → RCE (8 labs) | `cd labs/lfi && docker compose up --build` → http://127.0.0.1:8001 |
+| [`labs/SQLinjection`](labs/SQLinjection) | SQL injection — UNION / error / blind, multi-engine reference, helper scripts | `cd labs/SQLinjection && docker compose up --build` → http://127.0.0.1:8000 |
+| [`labs/Lfi+PathTraversal+RCE`](labs/Lfi+PathTraversal+RCE) | File inclusion — path traversal, LFI/RFI, wrappers, log poisoning → RCE (8 labs) | `cd labs/Lfi+PathTraversal+RCE && docker compose up --build` → http://127.0.0.1:8001 |
 
 Each module is independent: its own `docker-compose.yml`, its own reference page, its own
 `SOLUTIONS.md`. Ports don't clash, so you can run both at once.
@@ -23,8 +23,8 @@ Each module is independent: its own `docker-compose.yml`, its own reference page
 websec-labs/
 ├── README.md
 └── labs/
-    ├── sqli/     # SQL injection module
-    └── lfi/      # File inclusion module
+    ├── SQLinjection/          # SQL injection module
+    └── Lfi+PathTraversal+RCE/ # File inclusion module
 ```
 
 ## Roadmap

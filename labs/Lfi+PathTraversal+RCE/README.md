@@ -44,7 +44,7 @@ access log written to a readable file.
 ## Layout
 
 ```
-labs/lfi/
+labs/Lfi+PathTraversal+RCE/
 ├── docker-compose.yml        # builds the container, maps 127.0.0.1:8001
 ├── Dockerfile                # php:8.2-apache + flags
 ├── docker/
