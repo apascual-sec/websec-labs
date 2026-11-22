@@ -11,11 +11,15 @@ and dump the flags by hand or with the helper scripts.
 
 | Module | What it covers | Run |
 |--------|----------------|-----|
-| [`labs/SQLinjection`](labs/SQLinjection) | SQL injection — UNION / error / blind, multi-engine reference, helper scripts | `cd labs/SQLinjection && docker compose up --build` → http://127.0.0.1:8000 |
-| [`labs/Lfi+PathTraversal+RCE`](labs/Lfi+PathTraversal+RCE) | File inclusion — path traversal, LFI/RFI, wrappers, log poisoning → RCE (8 labs) | `cd labs/Lfi+PathTraversal+RCE && docker compose up --build` → http://127.0.0.1:8001 |
+| [`labs/SQLinjection`](labs/SQLinjection) | SQL injection — UNION / error / blind, multi-engine reference, helper scripts | `docker compose up --build` → http://127.0.0.1:8000 |
+| [`labs/Lfi+PathTraversal+RCE`](labs/Lfi+PathTraversal+RCE) | File inclusion — path traversal, LFI/RFI, wrappers, log poisoning → RCE (8 labs) | `docker compose up --build` → http://127.0.0.1:8001 |
+| [`labs/FileUpload`](labs/FileUpload) | Insecure file upload — validation bypasses, polyglots, `.htaccess`, SSRF→PDF, SVG XXE, race, zip-slip, PUT/WebDAV (11 labs) | `docker compose up --build` → http://127.0.0.1:8080 |
+| [`labs/InfoDisclosure+JSLeaks`](labs/InfoDisclosure+JSLeaks) | Information disclosure & JS leaks — secrets in HTML/JS, source maps, exposed `.git`/`.DS_Store`/backups, verbose errors, `phpinfo` (9 labs) | `docker compose up --build` → http://127.0.0.1:8080 |
+| [`labs/CommandInjection`](labs/CommandInjection) | OS command injection — in-band, blind (time / redirect / OOB), filter bypass, argument injection, `disable_functions` bypass, commix (10 labs) | `docker compose up --build` → http://127.0.0.1:8080 |
 
-Each module is independent: its own `docker-compose.yml`, its own reference page, its own
-`SOLUTIONS.md`. Ports don't clash, so you can run both at once.
+Each module is independent: its own `docker-compose.yml`, reference page and `SOLUTIONS.md`. SQLi and
+LFI use ports 8000 and 8001; the File Upload, Info Disclosure and Command Injection modules each bind
+**8080**, so run those **one at a time**.
 
 ## Layout
 
@@ -23,9 +27,15 @@ Each module is independent: its own `docker-compose.yml`, its own reference page
 websec-labs/
 ├── README.md
 └── labs/
-    ├── SQLinjection/          # SQL injection module
-    └── Lfi+PathTraversal+RCE/ # File inclusion module
+    ├── SQLinjection/           # SQL injection
+    ├── Lfi+PathTraversal+RCE/  # File inclusion → RCE
+    ├── FileUpload/             # Insecure file upload
+    ├── InfoDisclosure+JSLeaks/ # Information disclosure & JS leaks
+    └── CommandInjection/       # OS command injection
 ```
+
+Every module shares the same shape — a payload-first reference page, a landing page with a progress
+ring, and one intentionally-vulnerable app per technique, each with its own themed design and a flag.
 
 ## Roadmap
 
