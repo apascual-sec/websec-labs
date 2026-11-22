@@ -59,7 +59,7 @@ doc_open('TaskFlow', $css);
     <?=hints_block([
       'The page loads <code>/u_jsbundle/app.min.js</code>. Download it and beautify it: <code>curl -s .../app.min.js | js-beautify -</code> (or prettier).',
       'Grep the readable code for <code>key</code> and <code>/api</code> or <code>export</code>. There\'s a hardcoded <code>x-api-key</code> and an endpoint the buttons never call.',
-      'Call it with the key: <code>curl -H "x-api-key: tf_live_8f2a4c90d1" "http://127.0.0.1:8080/u_jsbundle/export.php?admin=1"</code>.',
+      'Call it with the key: <code>curl -H "x-api-key: tf_live_8f2a4c90d1" "http://127.0.0.1:8081/u_jsbundle/export.php?admin=1"</code>.',
     ])?>
 
     <?=submit_form($slug)?>

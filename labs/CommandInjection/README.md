@@ -10,7 +10,7 @@ beat the filter, and read the lab's flag.
 
 ```bash
 docker compose up --build
-# open http://127.0.0.1:8080
+# open http://127.0.0.1:8082
 ```
 
 Backend: PHP 8.2 + Apache (mod_php). Flags live in `/flags/<lab>.flag` (outside the web

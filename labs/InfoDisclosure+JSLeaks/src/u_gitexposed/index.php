@@ -59,8 +59,8 @@ doc_open('DevBlog', $css);
     </div>
 
     <?=hints_block([
-      'Deploying a working tree often drops the <code>.git</code> folder in the web root. Check: <code>curl -s http://127.0.0.1:8080/u_gitexposed/.git/HEAD</code>.',
-      'If it\'s there, pull the whole repo: <code>git-dumper http://127.0.0.1:8080/u_gitexposed/.git ./loot</code>.',
+      'Deploying a working tree often drops the <code>.git</code> folder in the web root. Check: <code>curl -s http://127.0.0.1:8081/u_gitexposed/.git/HEAD</code>.',
+      'If it\'s there, pull the whole repo: <code>git-dumper http://127.0.0.1:8081/u_gitexposed/.git ./loot</code>.',
       'Audit the history — a secret added and then "removed" still lives in the earlier commit: <code>cd loot; git log --all --oneline; git show &lt;first-commit&gt;</code> (or <code>git log --all -p</code>).',
     ])?>
 

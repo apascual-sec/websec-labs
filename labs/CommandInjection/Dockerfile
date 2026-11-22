@@ -30,9 +30,9 @@ COPY reference/            /var/www/html/reference/
 RUN set -eux; \
     chmod +x /usr/local/bin/entrypoint.sh; \
     chown -R www-data:www-data /var/www/html; \
-    # Serve on 8080 so the player-facing URL (and the OOB target) match inside and out.
-    sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf; \
-    sed -i 's/:80>/:8080>/' /etc/apache2/sites-available/000-default.conf
+    # Serve on 8082 so the player-facing URL (and the OOB target) match inside and out.
+    sed -i 's/^Listen 80$/Listen 8082/' /etc/apache2/ports.conf; \
+    sed -i 's/:80>/:8082>/' /etc/apache2/sites-available/000-default.conf
 
-EXPOSE 8080
+EXPOSE 8082
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

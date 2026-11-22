@@ -49,7 +49,7 @@ doc_open('StudioFiles', $css);
 
     <?=hints_block([
       'macOS leaves a <code>.DS_Store</code> in shared folders. It records every filename in the directory — even ones not shown on the page.',
-      'Grab and parse it: <code>curl -s http://127.0.0.1:8080/u_dsstore/.DS_Store -o DS_Store</code> then parse with a <code>.DS_Store</code> tool (ds_store_exp / python-dsstore).',
+      'Grab and parse it: <code>curl -s http://127.0.0.1:8081/u_dsstore/.DS_Store -o DS_Store</code> then parse with a <code>.DS_Store</code> tool (ds_store_exp / python-dsstore).',
       'One listed name isn\'t in the grid above — a stray backup. Request it directly from <code>/u_dsstore/&lt;name&gt;</code> for the flag.',
     ])?>
 

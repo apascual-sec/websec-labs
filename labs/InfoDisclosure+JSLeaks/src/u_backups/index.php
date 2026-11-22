@@ -54,7 +54,7 @@ doc_open('LegacyPortal', $css);
 
     <?=hints_block([
       'The app runs <code>config.php</code>. Editors and deploys leave copies next to it: <code>.bak</code>, <code>~</code>, <code>.old</code>, <code>.save</code>, <code>.swp</code>.',
-      'Fuzz for them: <code>ffuf -u http://127.0.0.1:8080/u_backups/config.phpFUZZ -w ext.txt</code> (ext.txt: <code>.bak ~ .old .save .swp</code>). A backup is served as text, so it leaks the PHP source.',
+      'Fuzz for them: <code>ffuf -u http://127.0.0.1:8081/u_backups/config.phpFUZZ -w ext.txt</code> (ext.txt: <code>.bak ~ .old .save .swp</code>). A backup is served as text, so it leaks the PHP source.',
       'Open the backup in the browser and read the hardcoded credential — that\'s the flag.',
     ])?>
 

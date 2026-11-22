@@ -15,4 +15,4 @@ services:
       F_CAPSTONE:    "FLAG{cmdi_e37a58f1}"
       F_COMMIX:      "FLAG{cmdi_1b4fd9c6}"
     ports:
-      - "127.0.0.1:8080:8080"   # loopback only — do NOT expose to a network
+      - "127.0.0.1:8082:8082"   # loopback only — do NOT expose to a network

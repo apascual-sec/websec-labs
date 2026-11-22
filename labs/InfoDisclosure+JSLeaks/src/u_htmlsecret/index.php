@@ -62,7 +62,7 @@ doc_open('LaunchPad', $css);
     <div class="wl"><span class="av"><i></i><i></i><i></i><i></i></span> 2,431 people already on the waitlist</div>
 
     <?=hints_block([
-      'The rendered page is clean, but the raw HTML isn\'t. View source or <code>curl -s http://127.0.0.1:8080/u_htmlsecret/ | grep -iE "todo|preview|key|config"</code>.',
+      'The rendered page is clean, but the raw HTML isn\'t. View source or <code>curl -s http://127.0.0.1:8081/u_htmlsecret/ | grep -iE "todo|preview|key|config"</code>.',
       'Look at the HTML comment, the <code>&lt;input type="hidden"&gt;</code>, and the inline <code>window.__CONFIG__</code> object — one of them names a preview endpoint and a beta key.',
       'Call the leaked path with the beta key: <code>/u_htmlsecret/preview.php?key=PV-9x3k7q</code>.',
     ])?>

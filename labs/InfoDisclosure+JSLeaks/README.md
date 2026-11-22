@@ -13,7 +13,7 @@ run the leaky diagnostic and error endpoints, and expose environment variables t
 
 ```bash
 docker compose up --build
-# open http://127.0.0.1:8080
+# open http://127.0.0.1:8081
 ```
 
 Submit flags from the landing page; progress is saved in a cookie. Flags look like
@@ -46,7 +46,7 @@ a `.DS_Store` parser (`ds_store_exp`) · `ffuf` for content discovery.
 ```
 InfoDisclosure+JSLeaks/
 ├── Dockerfile                 php:8.2-apache + git
-├── docker-compose.yml         loopback 127.0.0.1:8080
+├── docker-compose.yml         loopback 127.0.0.1:8081
 ├── docker/
 │   ├── app.conf               serves dotfiles (.git / .DS_Store) on purpose
 │   ├── php.ini                display_errors on, variables_order EGPCS (phpinfo lab)
@@ -65,4 +65,4 @@ InfoDisclosure+JSLeaks/
   at startup too, so no flag ships in plaintext in the repo.
 - Endpoint flags come from the environment (`docker-compose.yml`); file/VCS flags are seeded from the
   same env in `entrypoint.sh`.
-- Apache serves on **8080** inside the container so the player-facing URL matches the hints.
+- Apache serves on **8081** inside the container so the player-facing URL matches the hints.

