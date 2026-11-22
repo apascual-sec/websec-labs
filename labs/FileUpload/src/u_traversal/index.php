@@ -28,17 +28,23 @@ doc_open('DriveNest', $css);
 ?>
 <div class="lab">
   <div class="scene">
-    <svg viewBox="0 0 1040 150" width="100%" height="150" preserveAspectRatio="xMidYMid slice">
-      <rect width="1040" height="150" fill="#0b1626"/>
-      <g fill="none" stroke="#2f6fc4" opacity=".8">
-        <path d="M120 96 q-34 0 -34 -26 q0 -22 26 -24 q6 -30 40 -30 q40 0 46 36 q30 2 30 30 q0 38 -40 38 Z" fill="#12233c"/>
-      </g>
-      <?php for($i=0;$i<8;$i++){ $x=250+$i*96; ?>
-      <g>
-        <rect x="<?=$x?>" y="46" width="70" height="58" rx="6" fill="#12233c" stroke="#2f6fc4"/>
-        <rect x="<?=$x?>" y="46" width="34" height="12" rx="4" fill="#1a3252"/>
-        <rect x="<?=$x+10?>" y="68" width="50" height="6" rx="3" fill="#1a3252"/>
-        <rect x="<?=$x+10?>" y="80" width="38" height="6" rx="3" fill="#1a3252"/>
+    <svg viewBox="0 0 1040 160" width="100%" height="160" preserveAspectRatio="xMidYMid slice">
+      <rect width="1040" height="160" fill="#0b1626"/>
+      <rect x="40" y="22" width="960" height="118" rx="10" fill="#12233c" stroke="#2f6fc4"/>
+      <rect x="40" y="22" width="168" height="118" rx="10" fill="#0e1c30"/>
+      <?php $nav=['My Drive','Shared','Recent','Trash']; foreach($nav as $k=>$t){ ?>
+        <rect x="58" y="<?=42+$k*24?>" width="12" height="12" rx="3" fill="#1d3a5c"/>
+        <rect x="78" y="<?=45+$k*24?>" width="<?=90-$k*12?>" height="7" rx="3" fill="#1a3252"/>
+      <?php } ?>
+      <?php for($i=0;$i<8;$i++){ $x=232+($i%4)*188; $y=40+intdiv($i,4)*56; $isfolder=$i<3; ?>
+      <g transform="translate(<?=$x?>,<?=$y?>)">
+        <?php if($isfolder){ ?>
+          <path d="M0 6 h20 l6 8 h44 v34 h-70 Z" fill="#1a3252" stroke="#2f6fc4"/>
+        <?php } else { ?>
+          <rect x="0" y="2" width="70" height="46" rx="5" fill="#0f2033" stroke="#2f6fc4"/>
+          <rect x="10" y="12" width="40" height="6" rx="3" fill="#1a3252"/>
+          <rect x="10" y="24" width="50" height="6" rx="3" fill="#162b45"/>
+        <?php } ?>
       </g>
       <?php } ?>
     </svg>

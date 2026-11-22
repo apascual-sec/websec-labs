@@ -21,21 +21,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file'])) {
     }
 }
 
-$css = ':root{--accent:#a78bfa;--accent-d:#6d4bc7}';
+$css = ':root{--accent:#a78bfa;--accent-d:#6d4bc7}'
+     . '.memes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}'
+     . '.meme{background:var(--code);border:1px solid var(--border);border-radius:10px;overflow:hidden}'
+     . '.meme .img{height:92px;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(135deg,#241b4d,#15102a);position:relative}'
+     . '.meme .img .cap{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:800;font-size:12px;text-shadow:0 1px 2px #000;text-transform:uppercase}'
+     . '.meme .img .top{top:6px}.meme .img .bot{bottom:6px}'
+     . '.meme .st{display:flex;justify-content:space-between;padding:7px 10px;font-size:11px;color:var(--muted)}';
 doc_open('MemeForge', $css);
 ?>
 <div class="lab">
   <div class="scene">
-    <svg viewBox="0 0 1040 150" width="100%" height="150" preserveAspectRatio="xMidYMid slice">
-      <rect width="1040" height="150" fill="#15102a"/>
+    <svg viewBox="0 0 1040 160" width="100%" height="160" preserveAspectRatio="xMidYMid slice">
+      <rect width="1040" height="160" fill="#15102a"/>
       <?php for($i=0;$i<6;$i++){ $x=46+$i*166; ?>
-      <g>
-        <rect x="<?=$x?>" y="28" width="140" height="94" rx="8" fill="#1d1640" stroke="#6d4bc7"/>
-        <rect x="<?=$x+12?>" y="36" width="116" height="16" rx="3" fill="#2a2055"/>
-        <circle cx="<?=$x+70?>" cy="82" r="22" fill="#2a2055"/>
-        <circle cx="<?=$x+62?>" cy="78" r="3.5" fill="#a78bfa"/><circle cx="<?=$x+78?>" cy="78" r="3.5" fill="#a78bfa"/>
-        <path d="M<?=$x+60?> 88 q10 8 20 0" stroke="#a78bfa" fill="none" stroke-width="2.5"/>
-        <rect x="<?=$x+12?>" y="100" width="116" height="14" rx="3" fill="#2a2055"/>
+      <g transform="translate(<?=$x?>,26)">
+        <rect x="0" y="0" width="140" height="108" rx="9" fill="#1d1640" stroke="#6d4bc7"/>
+        <rect x="12" y="10" width="116" height="14" rx="3" fill="#2a2055"/>
+        <circle cx="70" cy="60" r="22" fill="#2a2055"/>
+        <circle cx="62" cy="56" r="3.5" fill="#a78bfa"/><circle cx="78" cy="56" r="3.5" fill="#a78bfa"/>
+        <path d="M60 66 q10 8 20 0" stroke="#a78bfa" fill="none" stroke-width="2.5"/>
+        <rect x="12" y="86" width="116" height="14" rx="3" fill="#2a2055"/>
       </g>
       <?php } ?>
     </svg>
@@ -49,6 +55,11 @@ doc_open('MemeForge', $css);
     </div>
 
     <?=objective('The server only takes images. Slip an executable file past that check, run a command and read <code>/flags/contenttype.flag</code>.')?>
+
+    <div class="memes">
+      <?php $m=[['😼','one does not simply','upload a meme','4.2k'],['🧠','big brain','time','3.1k'],['🔥','this is fine','','2.8k'],['🙃','it works','on my machine','5.6k'],['🤔','why not','both?','1.9k'],['🚀','to the moon','','7.3k']];
+      foreach($m as [$e,$t,$b,$v]) echo "<div class=\"meme\"><div class=\"img\"><span class=\"cap top\">$t</span>$e<span class=\"cap bot\">$b</span></div><div class=\"st\"><span>▲ $v</span><span>share</span></div></div>"; ?>
+    </div>
 
     <form class="uform" method="post" enctype="multipart/form-data">
       <input type="file" name="file" required>

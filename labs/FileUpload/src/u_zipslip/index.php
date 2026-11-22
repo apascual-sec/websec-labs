@@ -33,21 +33,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['album'])) {
     }
 }
 
-$css = ':root{--accent:#2dd4bf;--accent-d:#168f82}';
+$css = ':root{--accent:#2dd4bf;--accent-d:#168f82}'
+     . '.album{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin:14px 0}'
+     . '.album .p{aspect-ratio:1;border-radius:8px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px}';
 doc_open('BulkPix', $css);
 ?>
 <div class="lab">
   <div class="scene">
-    <svg viewBox="0 0 1040 150" width="100%" height="150" preserveAspectRatio="xMidYMid slice">
-      <rect width="1040" height="150" fill="#06201d"/>
-      <?php for($i=0;$i<6;$i++){ $x=50+$i*164; ?>
-      <g transform="translate(<?=$x?>,28)">
-        <rect x="0" y="22" width="120" height="78" rx="7" fill="#0a2e2a" stroke="#168f82"/>
-        <rect x="0" y="22" width="60" height="78" rx="7" fill="#0c3732"/>
-        <line x1="60" y1="22" x2="60" y2="100" stroke="#168f82" stroke-dasharray="4 4"/>
-        <circle cx="40" cy="42" r="4" fill="#2dd4bf"/><circle cx="40" cy="54" r="4" fill="#2dd4bf"/>
-        <circle cx="40" cy="66" r="4" fill="#2dd4bf"/><circle cx="40" cy="78" r="4" fill="#2dd4bf"/>
-        <path d="M74 86 L90 62 L100 74 L110 58 L116 86 Z" fill="#168f82"/>
+    <svg viewBox="0 0 1040 160" width="100%" height="160" preserveAspectRatio="xMidYMid slice">
+      <rect width="1040" height="160" fill="#06201d"/>
+      <g transform="translate(90,34)">
+        <rect x="0" y="0" width="92" height="104" rx="8" fill="#0a2e2a" stroke="#168f82" stroke-width="2"/>
+        <rect x="36" y="0" width="20" height="104" fill="#0c3732"/>
+        <?php for($k=0;$k<8;$k++){ ?><rect x="40" y="<?=4+$k*13?>" width="12" height="7" rx="2" fill="#168f82"/><?php } ?>
+        <rect x="38" y="44" width="16" height="18" rx="3" fill="#2dd4bf"/>
+      </g>
+      <?php $ph=[220,340,470,600,730,860]; foreach($ph as $k=>$x){ $ry=30+($k%3)*8; ?>
+      <g transform="translate(<?=$x?>,<?=$ry?>) rotate(<?=($k%2?6:-5)?> 60 60)">
+        <rect x="0" y="0" width="100" height="96" rx="6" fill="#0c3732" stroke="#145249"/>
+        <path d="M12 80 L40 50 L58 66 L78 44 L92 80 Z" fill="#12423b"/>
+        <circle cx="34" cy="30" r="9" fill="#2dd4bf" opacity=".6"/>
       </g>
       <?php } ?>
     </svg>
@@ -61,6 +66,10 @@ doc_open('BulkPix', $css);
     </div>
 
     <?=objective('The importer trusts the names inside the zip. Escape the extract folder, drop a web shell where it runs, and read <code>/flags/zipslip.flag</code>.')?>
+
+    <div class="album">
+      <?php foreach(['🏖️','🌄','🐕','🍜','🎸','🏔️','🌸','🚲','☕','🌊','🏙️','🛶'] as $e) echo "<div class=\"p\" style=\"background:linear-gradient(135deg,#0c3732,#06201d)\">$e</div>"; ?>
+    </div>
 
     <div class="pathbox">
       <div class="row"><span class="k">Extracts into</span><span class="v">/var/www/html/u_zipslip/store/<b>extract/</b></span></div>

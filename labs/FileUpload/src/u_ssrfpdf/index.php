@@ -39,24 +39,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['build'])) {
     }
 }
 
-$css = ':root{--accent:#fb923c;--accent-d:#c26a1d}';
+$css = ':root{--accent:#fb923c;--accent-d:#c26a1d}'
+     . '.recent{display:flex;flex-direction:column;gap:7px;margin:12px 0}'
+     . '.recent .iv{display:flex;align-items:center;gap:10px;background:var(--code);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:12.5px}'
+     . '.recent .iv .n{font-family:ui-monospace,monospace;color:var(--soft)}'
+     . '.recent .iv .a{margin-left:auto;color:var(--soft)}'
+     . '.recent .iv .p{font-size:10.5px;padding:2px 9px;border-radius:20px}'
+     . '.recent .iv .paid{color:#2bd4a0;background:#0e2119;border:1px solid #1f8f5f}'
+     . '.recent .iv .due{color:var(--amber);background:#1b150d;border:1px solid #4a3a1c}';
 doc_open('InvoiceForge', $css);
 ?>
 <div class="lab">
   <div class="scene">
-    <svg viewBox="0 0 1040 150" width="100%" height="150" preserveAspectRatio="xMidYMid slice">
-      <rect width="1040" height="150" fill="#1e1206"/>
-      <?php for($i=0;$i<7;$i++){ $x=46+$i*142; ?>
-      <g>
-        <rect x="<?=$x?>" y="22" width="96" height="108" rx="5" fill="#2a1a0a" stroke="#c26a1d"/>
-        <rect x="<?=$x+12?>" y="32" width="48" height="9" rx="3" fill="#fb923c" opacity=".8"/>
-        <rect x="<?=$x+12?>" y="50" width="72" height="6" rx="3" fill="#3d2810"/>
-        <rect x="<?=$x+12?>" y="62" width="72" height="6" rx="3" fill="#3d2810"/>
-        <rect x="<?=$x+12?>" y="80" width="72" height="6" rx="3" fill="#3d2810"/>
-        <rect x="<?=$x+12?>" y="92" width="48" height="6" rx="3" fill="#3d2810"/>
-        <rect x="<?=$x+50?>" y="110" width="34" height="12" rx="3" fill="#5a3813"/>
-      </g>
+    <svg viewBox="0 0 1040 160" width="100%" height="160" preserveAspectRatio="xMidYMid slice">
+      <rect width="1040" height="160" fill="#1e1206"/>
+      <rect x="360" y="14" width="320" height="150" rx="8" fill="#fdf6ec"/>
+      <rect x="384" y="34" width="120" height="14" rx="3" fill="#d2691e"/>
+      <rect x="384" y="56" width="90" height="7" rx="3" fill="#d8c3a8"/>
+      <rect x="384" y="80" width="272" height="2" fill="#e4d6bf"/>
+      <?php for($k=0;$k<3;$k++){ ?>
+        <rect x="384" y="<?=92+$k*16?>" width="150" height="7" rx="3" fill="#e4d6bf"/>
+        <rect x="596" y="<?=92+$k*16?>" width="60" height="7" rx="3" fill="#e4d6bf"/>
       <?php } ?>
+      <rect x="556" y="146" width="100" height="10" rx="3" fill="#d2691e" opacity=".8"/>
+      <?php foreach([[120,40],[180,70],[840,60],[900,30]] as [$x,$y]){ ?><rect x="<?=$x?>" y="<?=$y?>" width="90" height="120" rx="6" fill="#2a1a0a" stroke="#3d2810" opacity=".7"/><?php } ?>
     </svg>
   </div>
 
@@ -68,6 +74,11 @@ doc_open('InvoiceForge', $css);
     </div>
 
     <?=objective('The PDF is rendered on the server. Make the renderer fetch the internal-only endpoint <code>/u_ssrfpdf/internal.php</code> (blocked for you directly) and read its token from the PDF.')?>
+
+    <div class="recent">
+      <div class="iv"><span>🧾</span><span class="n">INV-1042</span><span class="a">ACME Corp · $1,200</span><span class="p paid">paid</span></div>
+      <div class="iv"><span>🧾</span><span class="n">INV-1041</span><span class="a">Globex · $840</span><span class="p due">due</span></div>
+    </div>
 
     <form method="post">
       <input type="hidden" name="build" value="1">

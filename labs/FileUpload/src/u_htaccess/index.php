@@ -22,23 +22,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['asset'])) {
     }
 }
 
-$css = ':root{--accent:#fb7185;--accent-d:#c2415a}';
+$css = ':root{--accent:#fb7185;--accent-d:#c2415a}'
+     . '.sites{display:flex;flex-direction:column;gap:9px;margin:14px 0}'
+     . '.site{display:flex;align-items:center;gap:11px;background:var(--code);border:1px solid var(--border);border-radius:10px;padding:11px 13px}'
+     . '.site .dot{width:9px;height:9px;border-radius:50%;flex:none}'
+     . '.site .d{font-family:ui-monospace,monospace;font-size:13px;color:var(--soft)}'
+     . '.site .m{margin-left:auto;font-size:11.5px;color:var(--muted)}';
 doc_open('HostBay', $css);
 ?>
 <div class="lab">
   <div class="scene">
-    <svg viewBox="0 0 1040 150" width="100%" height="150" preserveAspectRatio="xMidYMid slice">
-      <rect width="1040" height="150" fill="#24101680"/>
-      <rect width="1040" height="150" fill="#200d12"/>
-      <?php for($i=0;$i<5;$i++){ $x=40+$i*200; ?>
-      <g>
-        <rect x="<?=$x?>" y="30" width="168" height="92" rx="8" fill="#2b1118" stroke="#c2415a"/>
-        <rect x="<?=$x?>" y="30" width="168" height="20" rx="8" fill="#361520"/>
-        <circle cx="<?=$x+14?>" cy="40" r="3.5" fill="#fb7185"/><circle cx="<?=$x+26?>" cy="40" r="3.5" fill="#6b2531"/><circle cx="<?=$x+38?>" cy="40" r="3.5" fill="#6b2531"/>
-        <rect x="<?=$x+14?>" y="62" width="80" height="8" rx="3" fill="#3d1a24"/>
-        <rect x="<?=$x+14?>" y="78" width="140" height="6" rx="3" fill="#301319"/>
-        <rect x="<?=$x+14?>" y="90" width="120" height="6" rx="3" fill="#301319"/>
-        <rect x="<?=$x+14?>" y="102" width="60" height="6" rx="3" fill="#301319"/>
+    <svg viewBox="0 0 1040 160" width="100%" height="160" preserveAspectRatio="xMidYMid slice">
+      <rect width="1040" height="160" fill="#200d12"/>
+      <?php for($i=0;$i<4;$i++){ $x=40+$i*244; $up=$i!=2; ?>
+      <g transform="translate(<?=$x?>,24)">
+        <rect x="0" y="0" width="220" height="112" rx="9" fill="#2b1118" stroke="#c2415a"/>
+        <rect x="0" y="0" width="220" height="24" rx="9" fill="#361520"/>
+        <circle cx="16" cy="12" r="3.5" fill="#fb7185"/><circle cx="28" cy="12" r="3.5" fill="#6b2531"/><circle cx="40" cy="12" r="3.5" fill="#6b2531"/>
+        <rect x="120" y="7" width="86" height="10" rx="5" fill="#190a0e"/>
+        <rect x="16" y="38" width="120" height="10" rx="3" fill="#fb7185" opacity=".6"/>
+        <rect x="16" y="56" width="188" height="7" rx="3" fill="#3d1a24"/>
+        <rect x="16" y="70" width="160" height="7" rx="3" fill="#301319"/>
+        <rect x="16" y="88" width="60" height="16" rx="4" fill="<?=$up?'#1a3a24':'#3a1a14'?>"/>
       </g>
       <?php } ?>
     </svg>
@@ -52,6 +57,12 @@ doc_open('HostBay', $css);
     </div>
 
     <?=objective('Scripts are blocked, but you decide how the server treats other files in your folder. Get code execution and read <code>/flags/htaccess.flag</code>.')?>
+
+    <div class="sites">
+      <div class="site"><span class="dot" style="background:#2bd4a0"></span><span class="d">portfolio.hostbay.io</span><span class="m">● live · 12 MB</span></div>
+      <div class="site"><span class="dot" style="background:#2bd4a0"></span><span class="d">blog.hostbay.io</span><span class="m">● live · 44 MB</span></div>
+      <div class="site"><span class="dot" style="background:#e0a54a"></span><span class="d">staging.hostbay.io</span><span class="m">● building · 8 MB</span></div>
+    </div>
 
     <form class="uform" method="post" enctype="multipart/form-data">
       <input type="file" name="asset" required>
