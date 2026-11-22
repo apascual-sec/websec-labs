@@ -1,0 +1,17 @@
+services:
+  leakhunt:
+    build: .
+    environment:
+      F_HTMLSECRET: "FLAG{leak_3b9f1c20}"
+      F_JSBUNDLE:   "FLAG{leak_7c42e0a9}"
+      F_OBFUSCATED: "FLAG{leak_a1d85f33}"
+      F_SOURCEMAP:  "FLAG{leak_2e6b94c7}"
+      F_GITEXPOSED: "FLAG{leak_9f0a3d51}"
+      F_DSSTORE:    "FLAG{leak_5c71e8b4}"
+      F_BACKUPS:    "FLAG{leak_0d3a6f92}"
+      F_VERBOSE:    "FLAG{leak_e82b47c1}"
+      F_PHPINFO:    "FLAG{leak_4f70a9d2}"
+      # leaked by the public phpinfo() and checked by the phpinfo lab's internal endpoint
+      OPS_INTERNAL_TOKEN: "ops_a93f12c8"
+    ports:
+      - "127.0.0.1:8080:8080"   # loopback only — do NOT expose to a network
