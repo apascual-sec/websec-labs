@@ -1,0 +1,11 @@
+services:
+  leakhunt:
+    build: .
+    environment:
+      # leaked by the public phpinfo() and checked by the phpinfo lab's internal endpoint
+      OPS_INTERNAL_TOKEN: "ops_a93f12c8"
+      # Flags are random for every new container. To pin one, add F_ plus the lab slug
+      # in capitals, e.g.:
+      # F_HTMLSECRET: "FLAG{leak_00000000}"
+    ports:
+      - "127.0.0.1:8081:8081"   # loopback only — do NOT expose to a network

@@ -1,0 +1,11 @@
+services:
+  lfi:
+    build: .
+    # Flags are random for every new container. To pin one, uncomment the block below
+    # (the name is F_ plus the lab slug in capitals).
+    # environment:
+    #   F_LOAD: "FLAG{inclusio_00000000}"
+    #   F_PLUGINS: "FLAG{inclusio_11111111}"   # exposed to the lab as $RCE_FLAG
+    #   F_THEME: "FLAG{inclusio_22222222}"     # exposed to the lab as $RFI_FLAG
+    ports:
+      - "127.0.0.1:8001:8001"   # loopback only — do NOT expose to a network

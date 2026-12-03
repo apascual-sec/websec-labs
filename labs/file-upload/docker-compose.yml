@@ -1,0 +1,9 @@
+services:
+  fileupload:
+    build: .
+    # Flags are random for every new container. To pin one, uncomment the block below
+    # (the name is F_ plus the lab slug in capitals).
+    # environment:
+    #   F_CLIENTSIDE: "FLAG{upload_00000000}"
+    ports:
+      - "127.0.0.1:8080:8080"   # loopback only — do NOT expose to a network
