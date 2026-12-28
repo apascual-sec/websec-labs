@@ -434,6 +434,21 @@ services:
     networks: [cache-poisoning]
     depends_on: [hub]
 
+  request-smuggling:
+    build:
+      context: .
+      dockerfile: labs/request-smuggling/Dockerfile
+    image: websec-labs/request-smuggling
+    init: true
+    ports:
+      - "127.0.0.1:8540:8540"
+      - "127.0.0.1:8541:8541"
+      - "127.0.0.1:8542:8542"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [request-smuggling]
+    depends_on: [hub]
+
 # One small network per lab, so that the labs do not see each other. (Docker keeps bridge
 # networks apart. A few engines route between them anyway; nothing here depends on it.)
 # The subnets are fixed and tiny, a /28 each out of 10.213.208.0/21: left to itself Docker
@@ -467,6 +482,7 @@ networks:
   websockets: { ipam: { config: [{ subnet: 10.213.209.128/28 }] } }
   prototype-pollution: { ipam: { config: [{ subnet: 10.213.209.144/28 }] } }
   cache-poisoning: { ipam: { config: [{ subnet: 10.213.209.160/28 }] } }
+  request-smuggling: { ipam: { config: [{ subnet: 10.213.209.176/28 }] } }
 
 volumes:
   registry:

@@ -47,6 +47,7 @@ keeps your progress, checks your flags and, if you want them, gives hints.
 | [WebSockets](labs/websockets) | **Paddle**, live bidding for a small auction house: the saleroom is one open line of JSON messages. A message type no page sends, a room behind a sign-in the line never asks for, an invoice by its number, a role the client announces, a search that never met the web filter, a question the clerk's page writes as HTML, cross-site WebSocket hijacking, an Origin check that lets `null` in, a PIN lock tied to a header, and a till behind a cookie, an origin and a ticket. | 10 | http://127.0.0.1:8440 |
 | [Prototype pollution](labs/prototype-pollution) | **Heirloom**, a seed bank in ten rooms, each a small Node program with a JavaScript world of its own. A `__proto__` field on one card, a merge that walks into the prototype, a key every object answers to, a fix that forgot `constructor`, a dotted setting that names a file, a booking that sends the depot's token away, two pages polluted from their own address, `NODE_OPTIONS` inherited by a child process, and a word filter in front of EJS 3.1.6. | 10 | http://127.0.0.1:8460 |
 | [Web cache poisoning and deception](labs/cache-poisoning) | **Late Edition**, a small-town weekly behind a real nginx cache. A staff page kept for whoever asks, `X-Forwarded-Host` moving a script, a cookie written into a script, tracking parameters left out of the key, a kept error, a kept redirect, `Vary: User-Agent`, a callback sent twice, a 404 keyed by its tidy path, cache deception by ending, by an encoded traversal into a cached folder, and against an API that takes its token in a header. | 12 | http://127.0.0.1:8520 |
+| [HTTP request smuggling](labs/request-smuggling) | **Poste Restante**, a village post office's website: a hand-written counter in front of six departments and a real nginx in front of three more. A connection checked only once, a header spelled with underscores, CL.TE, TE.CL, a `Transfer-Encoding` only one side understands, a body the archive never reads (CL.0), an upgrade to HTTP/2 that nginx waves through (h2c), a header the counter adds under a name nobody knows, another customer's request pinned on a notice board, a script delivered in a header, and a second request written inside an address. | 11 | http://127.0.0.1:8540 |
 
 The hub is at **http://127.0.0.1:8000**.
 
@@ -131,6 +132,7 @@ Everything is published on `127.0.0.1` only.
 | 8480, 8481, 8482 | Clickjacking: app, exploit server and suggestion box |
 | 8500, 8501, 8502 | Host header: web server, exploit server and edge |
 | 8520, 8521, 8522 | Web cache: the paper behind its cache, exploit server and the Reader |
+| 8540, 8541, 8542 | Request smuggling: the old counter, exploit server and the new counter (nginx) |
 
 In the client-side labs the application is `127.0.0.1` and the exploit server is `localhost`.
 That is deliberate: for a browser they are two different sites, exactly like two domains. Use the
@@ -172,7 +174,7 @@ websec-labs/
 │   └── exploit-server/         the attacker's web server
 ├── labs/
 │   ├── sql-injection/        lab.json, Dockerfile, app/, db/, reference/, tests/solve.py
-│   ├── xss/  csrf/  cors/  open-redirect/  graphql/  oauth/  clickjacking/  websockets/  prototype-pollution/  cache-poisoning/    with a victim's browser
+│   ├── xss/  csrf/  cors/  open-redirect/  graphql/  oauth/  clickjacking/  websockets/  prototype-pollution/  cache-poisoning/  request-smuggling/    with a victim's browser
 │   ├── ssrf/  xxe/  ssti/  nosql-injection/  host-header/    server-side: with services of their own inside the lab
 │   ├── command-injection/  file-inclusion/  file-upload/  deserialization/    one program and one system user per challenge
 │   └── idor/  access-control/  jwt/  authentication/  business-logic/  info-disclosure/  type-juggling/
@@ -185,7 +187,7 @@ files and needs nothing else to list a new lab.
 
 ## Roadmap
 
-One lab per common web vulnerability, same format every time. Next: HTTP request smuggling.
+One lab per common web vulnerability, same format every time. Every lab on the list is built: twenty-eight labs and 289 challenges.
 
 ## License and disclaimer
 

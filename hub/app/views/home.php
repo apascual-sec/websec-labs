@@ -61,8 +61,10 @@ page_open('Labs', 'labs');
 </section>
 <?php endif; ?>
 
+<?php if (extras()['planned']): ?>
 <section>
   <h2>Coming next</h2>
   <p class="planned"><?= h(implode(', ', extras()['planned'])) ?>.</p>
 </section>
+<?php endif; ?>
 <?php page_close();
