@@ -172,21 +172,10 @@ files and needs nothing else to list a new lab.
 One lab per common web vulnerability, same format every time. Next: NoSQL injection, GraphQL, OAuth, request smuggling and
 cache poisoning.
 
-## References
-
-The reference pages draw on these public resources. They are worth reading in full:
-
-- [PortSwigger Web Security Academy](https://portswigger.net/web-security)
-- [HackTricks](https://book.hacktricks.xyz)
-- [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) (MIT)
-- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org)
-
-Fonts bundled with the labs are under the SIL Open Font License; each lab keeps the licence text
-next to the font files.
-
 ## License and disclaimer
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE). Fonts bundled with the labs are under the SIL Open Font
+License; each lab keeps the licence text next to the font files.
 
 For self-study and authorised testing only. The code is deliberately insecure: do not reuse it in
 anything real, and do not point these techniques at systems you do not have permission to test.
