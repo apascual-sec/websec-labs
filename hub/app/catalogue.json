@@ -2,7 +2,6 @@
   "classic": [],
   "planned": [
     "OAuth and OpenID Connect",
-    "GraphQL",
     "WebSockets",
     "Prototype pollution",
     "HTTP request smuggling",

@@ -329,6 +329,21 @@ services:
     networks: [nosql-injection]
     depends_on: [hub]
 
+  # ---- GraphQL: Longwave (app on 8400, exploit server on 8401) ------------------------------
+  graphql:
+    build:
+      context: .
+      dockerfile: labs/graphql/Dockerfile
+    image: websec-labs/graphql
+    init: true
+    ports:
+      - "127.0.0.1:8400:8400"
+      - "127.0.0.1:8401:8401"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [graphql]
+    depends_on: [hub]
+
 networks:
   sql-injection:
   xss:
@@ -350,6 +365,7 @@ networks:
   type-juggling:
   open-redirect:
   nosql-injection:
+  graphql:
 
 volumes:
   registry:
