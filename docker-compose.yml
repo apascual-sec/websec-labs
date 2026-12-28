@@ -17,6 +17,7 @@ services:
     volumes:
       - registry:/run/websec/registry:ro    # flag hashes published by the labs
       - hub-state:/var/lib/websec-hub        # your progress
+    networks: [hub]
 
   # ---- SQL injection: Thockwell (shop on 8110, reseller portal on 8111) ------------------
   sql-injection:
@@ -375,30 +376,35 @@ services:
     networks: [host-header]
     depends_on: [hub]
 
+# One small network per lab, so that the labs do not see each other. (Docker keeps bridge
+# networks apart. A few engines route between them anyway; nothing here depends on it.)
+# The subnets are fixed and tiny, a /28 each out of 10.213.208.0/21: left to itself Docker
+# takes a /16 or a /20 of its address pool for every network and runs out after about thirty.
 networks:
-  sql-injection:
-  xss:
-  csrf:
-  cors:
-  ssrf:
-  xxe:
-  idor:
-  access-control:
-  jwt:
-  ssti:
-  authentication:
-  business-logic:
-  command-injection:
-  file-inclusion:
-  file-upload:
-  info-disclosure:
-  deserialization:
-  type-juggling:
-  open-redirect:
-  nosql-injection:
-  graphql:
-  oauth:
-  host-header:
+  hub: { ipam: { config: [{ subnet: 10.213.215.240/28 }] } }
+  sql-injection: { ipam: { config: [{ subnet: 10.213.208.0/28 }] } }
+  xss: { ipam: { config: [{ subnet: 10.213.208.16/28 }] } }
+  csrf: { ipam: { config: [{ subnet: 10.213.208.32/28 }] } }
+  cors: { ipam: { config: [{ subnet: 10.213.208.48/28 }] } }
+  ssrf: { ipam: { config: [{ subnet: 10.213.208.64/28 }] } }
+  xxe: { ipam: { config: [{ subnet: 10.213.208.80/28 }] } }
+  idor: { ipam: { config: [{ subnet: 10.213.208.96/28 }] } }
+  access-control: { ipam: { config: [{ subnet: 10.213.208.112/28 }] } }
+  jwt: { ipam: { config: [{ subnet: 10.213.208.128/28 }] } }
+  ssti: { ipam: { config: [{ subnet: 10.213.208.144/28 }] } }
+  authentication: { ipam: { config: [{ subnet: 10.213.208.160/28 }] } }
+  business-logic: { ipam: { config: [{ subnet: 10.213.208.176/28 }] } }
+  command-injection: { ipam: { config: [{ subnet: 10.213.208.192/28 }] } }
+  file-inclusion: { ipam: { config: [{ subnet: 10.213.208.208/28 }] } }
+  file-upload: { ipam: { config: [{ subnet: 10.213.208.224/28 }] } }
+  info-disclosure: { ipam: { config: [{ subnet: 10.213.208.240/28 }] } }
+  deserialization: { ipam: { config: [{ subnet: 10.213.209.0/28 }] } }
+  type-juggling: { ipam: { config: [{ subnet: 10.213.209.16/28 }] } }
+  open-redirect: { ipam: { config: [{ subnet: 10.213.209.32/28 }] } }
+  nosql-injection: { ipam: { config: [{ subnet: 10.213.209.48/28 }] } }
+  graphql: { ipam: { config: [{ subnet: 10.213.209.64/28 }] } }
+  oauth: { ipam: { config: [{ subnet: 10.213.209.80/28 }] } }
+  host-header: { ipam: { config: [{ subnet: 10.213.209.96/28 }] } }
 
 volumes:
   registry:
