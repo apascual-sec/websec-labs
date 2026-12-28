@@ -1,0 +1,147 @@
+{
+  "id": "xxe",
+  "order": 60,
+  "title": "XML external entities",
+  "flag_prefix": "xxe",
+  "app": "Paperjam",
+  "app_kind": "the back office of a print shop",
+  "summary": "Invoices, templates, logos, spreadsheets, a quote API: nine tools that read XML in one disguise or another, each with its own secret on disk. From an entity that prints a file to a blind parser with no network.",
+  "stack": ["PHP 8.3", "Apache", "libxml2"],
+  "compose": "xxe",
+  "services": [
+    {"name": "Paperjam", "url": "http://127.0.0.1:8160"},
+    {"name": "Exploit server", "url": "http://localhost:8161"}
+  ],
+  "brief": [
+    "Paperjam gets documents ready for the press. Whatever you hand it ends up in an XML parser sooner or later: an invoice, a status message, a mail template, an SVG logo, a spreadsheet, even a JSON request on a bad day.",
+    "Each tool is a small service with a secret of its own, and each page tells you where that secret is kept. Make the parser read it for you. The first tool prints what it reads; the last one prints nothing, cannot reach the network and still gives the secret away."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8160. The exploit server on localhost:8161 is your own machine.",
+    "Flags look like FLAG{xxe_xxxxxxxx} and are dealt again for every new container.",
+    "Every tool page shows the equivalent curl command: requests are easier to craft there or in a proxy than in the browser.",
+    "Each service can only read its own files. A secret is reachable through its own tool and no other.",
+    "The About page describes the system: what talks to what, and which service has no network.",
+    "Broke something? `docker compose restart xxe` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "invoice", "tier": "easy", "points": 100,
+      "title": "Invoice check",
+      "where": "/invoice",
+      "objective": "The invoice checker signs with a key kept on disk. The page tells you where: read it.",
+      "hints": [
+        "Send the sample invoice and see which of your values come back in the answer.",
+        "XML lets a document define its own entities in a DOCTYPE, and use them wherever text goes. Define one with a value of your own and put it in the field that comes back.",
+        "An entity declared with SYSTEM takes its value from an address instead: a file:// address is a file on the server."
+      ],
+      "technique": "In-band XXE: reading a file",
+      "ref": "#in-band"
+    },
+    {
+      "id": "status", "tier": "easy", "points": 100,
+      "title": "Printer status",
+      "where": "/status",
+      "objective": "The print spooler has an admin page that only answers on the server. Get its admin PIN.",
+      "hints": [
+        "Same bug as the invoice checker, but the secret is not a file this service can read. The About page says where the spooler lives.",
+        "The address of an external entity can be http:// as well as file://. The request is made by the server.",
+        "Make the printer's name an entity whose address is the spooler's admin page."
+      ],
+      "technique": "XXE to server-side request forgery",
+      "ref": "#ssrf"
+    },
+    {
+      "id": "template", "tier": "medium", "points": 200,
+      "title": "Template preview",
+      "where": "/template",
+      "objective": "Templates are mailed with the settings in a PHP file. Read the mail password in it.",
+      "hints": [
+        "Point an entity at the PHP file and the template is rejected: what an entity brings in has to be well-formed XML, and PHP source is anything but.",
+        "The file has to change shape before it reaches the parser. PHP has a family of addresses that read a file through a filter.",
+        "php://filter/convert.base64-encode/resource=/path/to/file gives letters and digits only. Decode what comes back."
+      ],
+      "technique": "XXE with php://filter for files that are not XML",
+      "ref": "#files-that-are-not-xml"
+    },
+    {
+      "id": "stamp", "tier": "medium", "points": 200,
+      "title": "Stamp a document",
+      "where": "/stamp",
+      "objective": "The stamp uses a seal kept on disk. Read it.",
+      "hints": [
+        "Only the note is yours. It is placed inside a document the server writes, so you cannot add a DOCTYPE: try, and read the complaint.",
+        "Put some markup in the note and see whether it stays markup. If it does, you are writing XML inside their document.",
+        "XInclude is a standard element that pulls another document, or a text file, into this one. It needs a namespace and no DOCTYPE."
+      ],
+      "technique": "XInclude",
+      "ref": "#xinclude"
+    },
+    {
+      "id": "logo", "tier": "medium", "points": 200,
+      "title": "Upload a logo",
+      "where": "/logo",
+      "objective": "Logos are watermarked with a key kept on disk. Read it.",
+      "hints": [
+        "There is no XML box here, only a file upload. Think about what an SVG file is made of.",
+        "Upload a small SVG and see what the answer says about it: one of its elements comes back as text.",
+        "An SVG may start with a DOCTYPE like any XML document."
+      ],
+      "technique": "XXE through an SVG upload",
+      "ref": "#files-with-xml-inside"
+    },
+    {
+      "id": "quote", "tier": "medium", "points": 200,
+      "title": "Get a quote",
+      "where": "/quote",
+      "objective": "The quote API prices jobs with a key kept on disk. Read it.",
+      "hints": [
+        "This one speaks JSON, and JSON has no entities. Ask yourself whether JSON is the only thing it speaks.",
+        "APIs that moved from XML to JSON often kept the old parser. The Content-Type header decides which one gets your request.",
+        "Send the same quote as XML with Content-Type: application/xml, with element names matching the JSON fields."
+      ],
+      "technique": "Hidden XML parser behind a JSON endpoint",
+      "ref": "#content-type"
+    },
+    {
+      "id": "contacts", "tier": "hard", "points": 300,
+      "title": "Import contacts",
+      "where": "/contacts",
+      "objective": "New contacts are sent to the CRM with a token kept on disk. Read it.",
+      "hints": [
+        "An .xlsx file is a ZIP archive. Unzip any spreadsheet and look at what is inside.",
+        "The importer answers with the first cells of the sheet. Cell text lives in xl/sharedStrings.xml.",
+        "Add a DOCTYPE and an entity to that file, use the entity as the text of a cell, zip everything again with the same folder structure and upload it."
+      ],
+      "technique": "XXE inside an Office document",
+      "ref": "#files-with-xml-inside"
+    },
+    {
+      "id": "bulk", "tier": "hard", "points": 300,
+      "title": "Bulk import",
+      "where": "/bulk",
+      "objective": "The bulk importer keeps a queue secret on disk. Read it.",
+      "hints": [
+        "The answer is always the same. First prove that the parser still works for you: make it fetch something from the exploit server and look at the log.",
+        "To send a file out, its contents must become part of an address. That takes one entity inside another, which is only allowed in an external DTD: a file you host.",
+        "Your DTD reads the file into a parameter entity (through a base64 filter), builds a second entity whose address is the exploit server plus that value, and uses it. The document only has to load your DTD."
+      ],
+      "technique": "Blind XXE, out-of-band exfiltration with an external DTD",
+      "ref": "#blind-out-of-band"
+    },
+    {
+      "id": "archive", "tier": "final", "points": 500,
+      "title": "Archive",
+      "where": "/archive",
+      "objective": "The archive seals documents with a vault key kept on disk. It shows nothing it reads and cannot reach the network. Read the key.",
+      "hints": [
+        "Two things do come back: \"Archived\", or the parser's complaint. An error message can carry data: a file that does not exist is reported by name, and you choose the name.",
+        "Building that name out of another file's contents needs an entity inside an entity, which is not allowed in your own DOCTYPE, and you cannot host a DTD because there is no network. But a DTD that is already on the server's disk counts as external.",
+        "Read the invoice DTD the page mentions. It defines a parameter entity and then uses it on a line of its own. If your DOCTYPE defines that entity first, yours wins, and its contents are read as if they were part of that file."
+      ],
+      "technique": "Error-based XXE by repurposing a local DTD",
+      "ref": "#blind-error-based"
+    }
+  ]
+}

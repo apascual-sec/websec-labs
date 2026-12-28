@@ -1,0 +1,10 @@
+<!-- Paperjam invoice, version 1.2. Archived documents are validated against this file. -->
+
+<!-- Currency signs, kept in one place so that a new currency is one line. -->
+<!ENTITY % currencies '<!ENTITY eur "&#8364;"> <!ENTITY gbp "&#163;"> <!ENTITY usd "&#36;">'>
+%currencies;
+
+<!ELEMENT invoice (number, customer, total)>
+<!ELEMENT number (#PCDATA)>
+<!ELEMENT customer (#PCDATA)>
+<!ELEMENT total (#PCDATA)>
