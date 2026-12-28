@@ -1,0 +1,341 @@
+# websec-labs: the hub and every lab.
+#
+#   docker compose up -d --build                 the hub and all the labs
+#   docker compose up -d --build sql-injection   one lab (the hub comes with it)
+#   docker compose down                          stop everything; the next `up` deals new flags
+#
+# Everything is published on loopback only. Do not change that: the labs are vulnerable on purpose.
+name: websec-labs
+
+services:
+  hub:
+    build:
+      context: .
+      dockerfile: hub/Dockerfile
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - registry:/run/websec/registry:ro    # flag hashes published by the labs
+      - hub-state:/var/lib/websec-hub        # your progress
+
+  # ---- SQL injection: Thockwell (shop on 8110, reseller portal on 8111) ------------------
+  sql-injection:
+    build: &sqli-build
+      context: .
+      dockerfile: labs/sql-injection/Dockerfile
+    image: websec-labs/sql-injection
+    environment:
+      LAB_ROLE: shop
+      # Pin a flag for a demo or a shared session (slug in capitals, dashes as underscores):
+      # F_STAFF_SIGNIN: "FLAG{sqli_00000000}"
+    ports:
+      - "127.0.0.1:8110:80"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [sql-injection]
+    depends_on: [hub, sql-injection-trade]
+
+  sql-injection-trade:
+    build: *sqli-build
+    image: websec-labs/sql-injection
+    environment:
+      LAB_ROLE: trade
+    ports:
+      - "127.0.0.1:8111:80"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [sql-injection]
+
+  # ---- Cross-site scripting: Staplebound (site on 8120, exploit server on 8121) ----------
+  # The container listens on the same ports it publishes: the victim's browser lives inside
+  # it and must reach the site by the same address as you do.
+  xss:
+    build:
+      context: .
+      dockerfile: labs/xss/Dockerfile
+    image: websec-labs/xss
+    init: true                               # reaps the victim's browser processes
+    ports:
+      - "127.0.0.1:8120:8120"
+      - "127.0.0.1:8121:8121"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [xss]
+    depends_on: [hub]
+
+  # ---- Cross-site request forgery: Tenner (app on 8130, exploit server on 8131) -----------
+  csrf:
+    build:
+      context: .
+      dockerfile: labs/csrf/Dockerfile
+    image: websec-labs/csrf
+    init: true
+    ports:
+      - "127.0.0.1:8130:8130"
+      - "127.0.0.1:8131:8131"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [csrf]
+    depends_on: [hub]
+
+  # ---- CORS: Pigeonpost (dashboard and API on 8140, exploit server on 8141, status on 8142)
+  # The delivery agent listens on 8149 inside the container and is not published on purpose.
+  cors:
+    build:
+      context: .
+      dockerfile: labs/cors/Dockerfile
+    image: websec-labs/cors
+    init: true
+    ports:
+      - "127.0.0.1:8140:8140"
+      - "127.0.0.1:8141:8141"
+      - "127.0.0.1:8142:8142"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [cors]
+    depends_on: [hub]
+
+  # ---- Server-side request forgery: Dogear (app on 8150, exploit server on 8151) ----------
+  # Its internal services (8154 to 8159, Redis, the metadata address) are not published.
+  ssrf:
+    build:
+      context: .
+      dockerfile: labs/ssrf/Dockerfile
+    image: websec-labs/ssrf
+    init: true
+    cap_add: [NET_ADMIN]                     # to give loopback the cloud metadata address
+    ports:
+      - "127.0.0.1:8150:8150"
+      - "127.0.0.1:8151:8151"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [ssrf]
+    depends_on: [hub]
+
+  # ---- XML external entities: Paperjam (app on 8160, exploit server on 8161) --------------
+  xxe:
+    build:
+      context: .
+      dockerfile: labs/xxe/Dockerfile
+    image: websec-labs/xxe
+    init: true
+    ports:
+      - "127.0.0.1:8160:8160"
+      - "127.0.0.1:8161:8161"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [xxe]
+    depends_on: [hub]
+
+  # ---- Insecure direct object references: Pawprint (app on 8170) --------------------------
+  idor:
+    build:
+      context: .
+      dockerfile: labs/idor/Dockerfile
+    image: websec-labs/idor
+    init: true
+    ports:
+      - "127.0.0.1:8170:8170"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [idor]
+    depends_on: [hub]
+
+  # ---- Access control: Callsheet (app on 8180) ----------------------------------------------
+  access-control:
+    build:
+      context: .
+      dockerfile: labs/access-control/Dockerfile
+    image: websec-labs/access-control
+    init: true
+    ports:
+      - "127.0.0.1:8180:8180"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [access-control]
+    depends_on: [hub]
+
+  # ---- JSON Web Tokens: Gatefold (app on 8190, exploit server on 8191) ---------------------
+  jwt:
+    build:
+      context: .
+      dockerfile: labs/jwt/Dockerfile
+    image: websec-labs/jwt
+    init: true
+    ports:
+      - "127.0.0.1:8190:8190"
+      - "127.0.0.1:8191:8191"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [jwt]
+    depends_on: [hub]
+
+  # ---- Server-side template injection: Confetti (app on 8200, exploit server on 8201) ------
+  ssti:
+    build:
+      context: .
+      dockerfile: labs/ssti/Dockerfile
+    image: websec-labs/ssti
+    init: true
+    ports:
+      - "127.0.0.1:8200:8200"
+      - "127.0.0.1:8201:8201"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [ssti]
+    depends_on: [hub]
+
+  # ---- Authentication and sessions: The Ferryman (app on 8220, exploit server on 8221) ----
+  authentication:
+    build:
+      context: .
+      dockerfile: labs/authentication/Dockerfile
+    image: websec-labs/authentication
+    init: true
+    ports:
+      - "127.0.0.1:8220:8220"
+      - "127.0.0.1:8221:8221"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [authentication]
+    depends_on: [hub]
+
+  # ---- Business logic and race conditions: Saturday Market (app on 8230) ------------------
+  business-logic:
+    build:
+      context: .
+      dockerfile: labs/business-logic/Dockerfile
+    image: websec-labs/business-logic
+    init: true
+    ports:
+      - "127.0.0.1:8230:8230"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [business-logic]
+    depends_on: [hub]
+
+  # ---- Command injection: Nightshift (app on 8240, exploit server on 8241) ----------------
+  command-injection:
+    build:
+      context: .
+      dockerfile: labs/command-injection/Dockerfile
+    image: websec-labs/command-injection
+    init: true
+    ports:
+      - "127.0.0.1:8240:8240"
+      - "127.0.0.1:8241:8241"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [command-injection]
+    depends_on: [hub]
+
+  # ---- File inclusion: Cairn (app on 8260, exploit server on 8261) ------------------------
+  file-inclusion:
+    build:
+      context: .
+      dockerfile: labs/file-inclusion/Dockerfile
+    image: websec-labs/file-inclusion
+    init: true
+    ports:
+      - "127.0.0.1:8260:8260"
+      - "127.0.0.1:8261:8261"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [file-inclusion]
+    depends_on: [hub]
+
+  # ---- File upload: Stopbath (8280) ------------------------------------------------------
+  file-upload:
+    build:
+      context: .
+      dockerfile: labs/file-upload/Dockerfile
+    image: websec-labs/file-upload
+    init: true
+    ports:
+      - "127.0.0.1:8280:8280"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [file-upload]
+    depends_on: [hub]
+
+  # ---- Information disclosure: Slipway (8300) --------------------------------------------
+  info-disclosure:
+    build:
+      context: .
+      dockerfile: labs/info-disclosure/Dockerfile
+    image: websec-labs/info-disclosure
+    init: true
+    ports:
+      - "127.0.0.1:8300:8300"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [info-disclosure]
+    depends_on: [hub]
+
+  # ---- Insecure deserialization: The Cloakroom (8320) -------------------------------------
+  deserialization:
+    build:
+      context: .
+      dockerfile: labs/deserialization/Dockerfile
+    image: websec-labs/deserialization
+    init: true
+    ports:
+      - "127.0.0.1:8320:8320"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [deserialization]
+    depends_on: [hub]
+
+  # ---- PHP type juggling: Close Enough (8340) ---------------------------------------------
+  type-juggling:
+    build:
+      context: .
+      dockerfile: labs/type-juggling/Dockerfile
+    image: websec-labs/type-juggling
+    init: true
+    ports:
+      - "127.0.0.1:8340:8340"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [type-juggling]
+    depends_on: [hub]
+
+  # ---- Open redirect: Usher (app on 8360, exploit server on 8361) ---------------------------
+  open-redirect:
+    build:
+      context: .
+      dockerfile: labs/open-redirect/Dockerfile
+    image: websec-labs/open-redirect
+    init: true
+    ports:
+      - "127.0.0.1:8360:8360"
+      - "127.0.0.1:8361:8361"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [open-redirect]
+    depends_on: [hub]
+
+networks:
+  sql-injection:
+  xss:
+  csrf:
+  cors:
+  ssrf:
+  xxe:
+  idor:
+  access-control:
+  jwt:
+  ssti:
+  authentication:
+  business-logic:
+  command-injection:
+  file-inclusion:
+  file-upload:
+  info-disclosure:
+  deserialization:
+  type-juggling:
+  open-redirect:
+
+volumes:
+  registry:
+  hub-state:

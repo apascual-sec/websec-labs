@@ -1,28 +1,46 @@
 # websec-labs
 
-Self-contained web security practice modules, one per class of bug. Each module is a small range of
-**intentionally vulnerable** apps that look like ordinary products, plus a payload-first reference
-page. Run a module with Docker, find the bug in each app, pull the flag and submit it.
+Web security labs you run on your own machine. Each lab is **one complete application** with one
+class of vulnerability hidden in ordinary features, from a first easy win to a final chain. A hub
+keeps your progress, checks your flags and, if you want them, gives hints.
 
-> ⚠️ **Everything here is intentionally vulnerable. Run it locally only (loopback) and never expose
-> any of it to a network.**
+> ⚠️ **Everything here is vulnerable on purpose. It only listens on loopback: keep it that way and
+> never expose any of it to a network.**
 
 | | |
 |---|---|
-| ![Command Injection landing page with the flag counter and one card per lab](docs/screenshots/command-injection-landing.jpg) | ![NetPing, a command injection lab](docs/screenshots/command-injection-lab.jpg) |
-| ![DevBlog, an information disclosure lab with an exposed .git](docs/screenshots/info-disclosure-lab.jpg) | ![File Inclusion landing page](docs/screenshots/file-inclusion-landing.jpg) |
+| ![The hub: one row per lab, with its port, levels and progress](docs/screenshots/hub.jpg) | ![A lab page in guided mode: objective, hints and flag box for each challenge](docs/screenshots/hub-lab.jpg) |
+| ![Thockwell, the keyboard shop of the SQL injection lab](docs/screenshots/sql-injection.jpg) | ![Staplebound, the zine swap board of the XSS lab](docs/screenshots/xss.jpg) |
+| ![Tenner, the house kitty of the CSRF lab](docs/screenshots/csrf.jpg) | ![Pigeonpost, the email API of the CORS lab](docs/screenshots/cors.jpg) |
+| ![Nightshift, the on-call toolbox of the command injection lab](docs/screenshots/command-injection.jpg) | ![Cairn, the mountain club of the file inclusion lab](docs/screenshots/file-inclusion.jpg) |
+| ![Stopbath, the film lab of the file upload lab](docs/screenshots/file-upload.jpg) | ![Slipway, the marina of the information disclosure lab](docs/screenshots/info-disclosure.jpg) |
+| ![The Cloakroom, the ticket office of the deserialization lab](docs/screenshots/deserialization.jpg) | ![Close Enough, the quiz machine of the type juggling lab: every round shows its code](docs/screenshots/type-juggling.jpg) |
 
-## Modules
+## Labs
 
-| Module | What it covers | Labs | URL |
-|--------|----------------|:----:|-----|
-| [`sql-injection`](labs/sql-injection) | UNION, error-based and blind SQLi on MySQL, PostgreSQL and SQLite, plus helper scripts | 9 | http://127.0.0.1:8000 |
-| [`file-inclusion`](labs/file-inclusion) | Path traversal, LFI/RFI, PHP wrappers, log poisoning → RCE | 8 | http://127.0.0.1:8001 |
-| [`file-upload`](labs/file-upload) | Validation bypasses, polyglots, `.htaccess`, SSRF → PDF, SVG XXE, race condition, zip slip, PUT/WebDAV | 11 | http://127.0.0.1:8080 |
-| [`info-disclosure`](labs/info-disclosure) | Secrets in HTML/JS, source maps, exposed `.git` / `.DS_Store` / backups, verbose errors, `phpinfo()` | 9 | http://127.0.0.1:8081 |
-| [`command-injection`](labs/command-injection) | In-band and blind (time / file / out-of-band) injection, filter bypass, argument injection, `disable_functions` bypass, commix | 10 | http://127.0.0.1:8082 |
+| Lab | The application | Challenges | Address |
+|-----|-----------------|:----------:|---------|
+| [SQL injection](labs/sql-injection) | **Thockwell**, an online keyboard shop. Login bypass, UNION, error-based, blind, `ORDER BY`, `INSERT`, filter bypass, second-order, headers, PostgreSQL and a shell at the end. | 12 | http://127.0.0.1:8110 |
+| [Cross-site scripting](labs/xss) | **Staplebound**, a swap board for zines. Reflected, stored and DOM XSS, every HTML context, filters, uploads, blind XSS, postMessage and two Content-Security-Policy bypasses. | 12 | http://127.0.0.1:8120 |
+| [Cross-site request forgery](labs/csrf) | **Tenner**, a kitty for shared houses. Missing and broken tokens, Referer checks, JSON, login CSRF, a leaked token and the three SameSite modes. | 11 | http://127.0.0.1:8130 |
+| [CORS misconfiguration](labs/cors) | **Pigeonpost**, a transactional email API. Reflected and `null` origins, bad matching, wildcards on internal services, JSONP, preflights and a trusted origin with a bug. | 8 | http://127.0.0.1:8140 |
+| [Server-side request forgery](labs/ssrf) | **Dogear**, a shelf for links to read later. Every feature fetches an address: previews, imports, feeds, webhooks. Filters to get round, redirects, `gopher://`, a Redis and the cloud metadata service. | 9 | http://127.0.0.1:8150 |
+| [XML external entities](labs/xxe) | **Paperjam**, the back office of a print shop. In-band, `php://filter`, XInclude, SVG, XLSX, XML where JSON was expected, blind with an external DTD and blind with no network. | 9 | http://127.0.0.1:8160 |
+| [Insecure direct object references](labs/idor) | **Pawprint**, the client portal of a veterinary clinic. Numbers, file names, hashes, a cookie, a print view, a write, parameter pollution, a random identifier that leaks and a second-order reference. | 10 | http://127.0.0.1:8170 |
+| [Access control](labs/access-control) | **Callsheet**, the crew portal of a theatre, behind a gateway. Unlinked pages, a role in a cookie, mass assignment, verbs, `X-Forwarded-For`, `X-Original-URL`, a multi-step process and a header only the proxy may set. | 10 | http://127.0.0.1:8180 |
+| [JSON Web Tokens](labs/jwt) | **Gatefold**, a record club with ten rooms. Unverified signatures, `alg: none`, a weak secret, `kid` as a path and as a query, RS256 checked as HS256, `jwk`, `jku` and a token that is valid in the wrong place. | 10 | http://127.0.0.1:8190 |
+| [Server-side template injection](labs/ssti) | **Confetti**, a card studio. Six real engines in four languages (Jinja2, Mako, Tornado, Twig, Nunjucks, ERB), a block list, a blind renderer and a sandbox. | 10 | http://127.0.0.1:8200 |
+| [Authentication and sessions](labs/authentication) | **The Ferryman**, the back office of a hotel. Default credentials, user enumeration by message and by time, a lock-out, two second factors, a forgeable cookie and three broken password resets. | 10 | http://127.0.0.1:8220 |
+| [Business logic and race conditions](labs/business-logic) | **Saturday Market**, ten stalls with ten tokens at each. A price in a hidden field, negative quantities, coupon stacking, rounding, gift cards, a skipped step, a forged payment notice, two races and a stamp card. | 10 | http://127.0.0.1:8230 |
+| [Command injection](labs/command-injection) | **Nightshift**, an on-call toolbox. In-band, inside quotes, past a validation, blind by exit status, by a file and out of band, two filters, argument injection with no shell, a hidden parameter and a 32-character label printer. | 11 | http://127.0.0.1:8240 |
+| [File inclusion and path traversal](labs/file-inclusion) | **Cairn**, a mountain club's website. Traversal, four filters, PHP source through `php://filter`, and six ways from a file to a shell: the access log, the session, an uploaded picture, `data:` and `php://input`, a remote include and an archive read with `phar://`. | 12 | http://127.0.0.1:8260 |
+| [File upload](labs/file-upload) | **Stopbath**, a film lab's drop-off site. Checks in the browser, by Content-Type, by banned extensions, by a pattern that is not anchored, by the first bytes and by a filter that runs once; then a path in the name, a race with the scanner, zip slip, XXE in an SVG and a file name that ends up in a command. | 11 | http://127.0.0.1:8280 |
+| [Information disclosure](labs/info-disclosure) | **Slipway**, a small marina's website. A comment in the HTML, a folder that lists itself, a key in a script, a source map, a backup of the configuration, a debug page, a debug header, a deployed `.git`, an API that sends too much, and a door that opens with three leaks put together. | 10 | http://127.0.0.1:8300 |
+| [Insecure deserialization](labs/deserialization) | **The Cloakroom**, a theatre cloakroom that runs on tickets. Changing the data and its type, a reference, `__toString`, `__destruct` and `__wakeup`, a chain across two classes, a signature with the sample key, and a filter that runs after `serialize()`: first to flip a flag, then to smuggle an object. | 10 | http://127.0.0.1:8320 |
+| [PHP type juggling](labs/type-juggling) | **Close Enough**, a quiz machine that marks generously. A boolean in JSON, a code that was never sent, magic hashes, a number spelled another way, a regular expression and a newline, `extract()`, bcrypt's 72 bytes, a real MD5 collision and a signature compared with `==`. | 9 | http://127.0.0.1:8340 |
+| [Open redirect](labs/open-redirect) | **Usher**, one sign-in for the sites of a small theatre. Eight doors that hand a signed-in visitor on with a ticket: no check, a slash, a backslash, a mention of the site, its address as a prefix, a tab, two URL parsers that disagree, and a chain of two redirects. | 8 | http://127.0.0.1:8360 |
 
-Every module uses its own loopback port, so you can run any of them, or all of them, at once.
+The hub is at **http://127.0.0.1:8000**.
 
 ## Quick start
 
@@ -30,69 +48,145 @@ You need Docker with Compose v2.
 
 ```bash
 git clone https://github.com/apascual-sec/websec-labs.git
-cd websec-labs/labs/command-injection     # or any other module
-docker compose up --build
-# open the URL from the table above
+cd websec-labs
+docker compose up -d --build
 ```
 
-Stop it with `Ctrl+C`. `docker compose down` removes the container, and the next `up` starts from
-a clean state with a new set of flags.
+That builds and starts the hub and every lab. The first build downloads the base images and
+builds one image per lab: give it a few minutes. After that everything starts in seconds.
 
-## How a module works
+Open http://127.0.0.1:8000 and pick a lab. To start only one:
 
-- **Landing page**: one card per lab, a flag bar and a progress ring. Progress is kept in your
-  browser, so nothing needs an account.
-- **Labs**: each one is a themed app (a ping tool, a CV portal, a dev blog…) with one bug in an
-  ordinary feature. It never says which technique it needs. Every lab has an in-page **Hints**
-  button that nudges you step by step without giving the flag away.
-- **Reference**: a payload-first cheat sheet for the bug class, linked from the landing page.
-- **`SOLUTIONS.md`**: the intended path for every lab. Spoilers, so try the labs first.
+```bash
+docker compose up -d --build hub xss
+```
 
-## Flags
+Stop everything with `docker compose down`. Add `-v` to also forget your progress.
 
-Flags look like `FLAG{cmdi_xxxxxxxx}` and are neutral on purpose: solving a lab never tells you the
-technique. They are **random for every new container** and stay the same across restarts, so the
-repository doesn't contain them and a solution can't be copied from somewhere else.
+## How a lab works
 
-To pin a flag (for a demo or a shared session), set `F_<SLUG>` in the module's `docker-compose.yml`,
-for example `F_INBAND: "FLAG{cmdi_00000000}"`. Each compose file has a commented example.
+- **One application, many levels.** A lab is a product that could exist: a shop, a community
+  site, a bills app, an API. Its challenges are spread over normal features and grouped in three
+  tiers (easy, medium, hard) plus a final one that chains several ideas.
+- **Two ways to play.** *Guided* shows, for each challenge, the objective, where to look and
+  three hints that nudge without giving the answer. *Black box* shows only the addresses and how
+  many flags there are. Switch at any time from the lab's page in the hub.
+- **Flags.** `FLAG{<lab>_<8 hex digits>}`, different in every container, so they cannot be copied
+  from anywhere. Paste a flag into the hub: it knows which challenge it belongs to. The technique
+  behind a challenge is shown once you have solved it.
+- **Isolation.** Every challenge guards its own flag. Solving an easy one never hands you a hard
+  one: separate database accounts in the SQL injection lab, separate victims in the client-side
+  labs, separate system users where you get to run code, separate keys in the JWT lab.
+- **Other people.** The XSS, CSRF, CORS and open redirect labs need somebody else's browser. They have one: a
+  headless Chromium inside the lab that opens what you send it, signed in as the victim of that
+  challenge. They also come with an **exploit server**, a web server of your own on another site,
+  where you host pages and read a log of every request that arrives. Several server-side labs
+  use the exploit server too, for anything blind or out of band.
+- **Reference.** Each lab has a payload-first cheat sheet, linked from the hub, and a
+  `SOLUTIONS.md` with the intended path. Spoilers, so try first. The commands in the solutions
+  paste as they are into bash and zsh. The cheat sheets put a `# note` after some commands, and
+  an interactive zsh only treats that as a comment after `setopt interactivecomments`.
+
+![The exploit server: stored pages, who to send, and the log of requests received](docs/screenshots/exploit-server.jpg)
+
+## Ports
+
+Everything is published on `127.0.0.1` only.
+
+| Port | What |
+|------|------|
+| 8000 | Hub |
+| 8110, 8111 | SQL injection: shop and trade portal |
+| 8120, 8121 | XSS: site and exploit server |
+| 8130, 8131 | CSRF: app and exploit server |
+| 8140, 8141, 8142 | CORS: dashboard and API, exploit server, status page |
+| 8150, 8151 | SSRF: app and exploit server |
+| 8160, 8161 | XXE: app and exploit server |
+| 8170 | IDOR |
+| 8180 | Access control |
+| 8190, 8191 | JWT: app and exploit server |
+| 8200, 8201 | SSTI: app and exploit server |
+| 8220, 8221 | Authentication: app and exploit server |
+| 8230 | Business logic |
+| 8240, 8241 | Command injection: app and exploit server |
+| 8260, 8261 | File inclusion: app and exploit server |
+| 8280 | File upload |
+| 8300 | Information disclosure |
+| 8320 | Insecure deserialization |
+| 8340 | PHP type juggling |
+| 8360, 8361 | Open redirect: app and exploit server |
+
+In the client-side labs the application is `127.0.0.1` and the exploit server is `localhost`.
+That is deliberate: for a browser they are two different sites, exactly like two domains. Use the
+addresses as written.
+
+## Checking that everything works
+
+Every lab has a solver that plays it the intended way over HTTP. The runner solves the labs
+and submits the flags to the hub. All of them take under five minutes:
+
+```bash
+python3 tests/run.py
+```
+
+Or only the ones you name:
+
+```bash
+python3 tests/run.py xss csrf
+```
+
+It needs Python 3 and nothing else. It marks the challenges as solved in the hub, so run
+`docker compose down -v && docker compose up -d` afterwards if you want a clean slate.
+
+## Pinning a flag
+
+For a demo or a shared session, set `F_<CHALLENGE>` on the lab's service in `docker-compose.yml`
+(challenge id in capitals, dashes as underscores), for example `F_STAFF_SIGNIN: "FLAG{sqli_00000000}"`.
 
 ## Layout
 
 ```
 websec-labs/
-├── README.md
-├── LICENSE
-├── docs/screenshots/
-└── labs/
-    ├── sql-injection/       # Python + MySQL / PostgreSQL / SQLite
-    ├── file-inclusion/      # PHP 8.2 + Apache
-    ├── file-upload/         # PHP 8.2 + Apache
-    ├── info-disclosure/     # PHP 8.2 + Apache
-    └── command-injection/   # PHP 8.2 + Apache
+├── docker-compose.yml        the hub and every lab
+├── hub/                      the portal: progress, modes, flag checking
+├── kit/                      shared by the labs
+│   ├── lab-init.sh             flags and the registry the hub reads
+│   ├── client-init.sh          web server set-up: the app, the exploit server, the victim
+│   ├── victim/                 the victim's browser (headless Chromium, driven over DevTools)
+│   └── exploit-server/         the attacker's web server
+├── labs/
+│   ├── sql-injection/        lab.json, Dockerfile, app/, db/, reference/, tests/solve.py
+│   ├── xss/  csrf/  cors/  open-redirect/    with a victim's browser
+│   ├── ssrf/  xxe/  ssti/    server-side: with services of their own inside the lab
+│   ├── command-injection/  file-inclusion/  file-upload/  deserialization/    one program and one system user per challenge
+│   └── idor/  access-control/  jwt/  authentication/  business-logic/  info-disclosure/  type-juggling/
+├── tests/                    run.py and the small HTTP client the solvers share
+└── tools/build-reference.py  builds a lab's reference page from Markdown
 ```
 
-Each module has the same shape: `docker-compose.yml`, `Dockerfile`, `docker/` (Apache and PHP
-config plus the entrypoint that generates the flags), `src/` (the apps), `reference/`, a `README.md`
-with the list of labs and a `SOLUTIONS.md`.
+A lab describes itself in `lab.json` (title, addresses, challenges, hints). The hub reads those
+files and needs nothing else to list a new lab.
 
 ## Roadmap
 
-One module per common web vulnerability, same format every time, working towards the OWASP Top 10.
-More modules are on the way.
+One lab per common web vulnerability, same format every time. Next: NoSQL injection, GraphQL, OAuth, request smuggling and
+cache poisoning.
 
 ## References
 
-The reference pages and payload lists draw on these public resources. They're worth reading in full:
+The reference pages draw on these public resources. They are worth reading in full:
 
 - [PortSwigger Web Security Academy](https://portswigger.net/web-security)
 - [HackTricks](https://book.hacktricks.xyz)
 - [PayloadsAllTheThings](https://github.com/swisskyrepo/PayloadsAllTheThings) (MIT)
-- [commix](https://github.com/commixproject/commix), used in one of the command injection labs
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org)
+
+Fonts bundled with the labs are under the SIL Open Font License; each lab keeps the licence text
+next to the font files.
 
 ## License and disclaimer
 
 Released under the [MIT License](LICENSE).
 
-For self-study and authorised testing only. The code is deliberately insecure: don't reuse it in
-anything real, and don't point these techniques at systems you don't have permission to test.
+For self-study and authorised testing only. The code is deliberately insecure: do not reuse it in
+anything real, and do not point these techniques at systems you do not have permission to test.
