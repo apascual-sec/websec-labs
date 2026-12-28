@@ -1,0 +1,61 @@
+/* Slipway. A harbour notice board: navy and foam, signal-flag colours for what matters,
+   tall thin capitals like the lettering on a transom. */
+@font-face { font-family: "Josefin Sans"; src: url("fonts/josefin-sans.woff2") format("woff2"); font-weight: 100 700; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url("fonts/public-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root { --navy: #0d2440; --sea: #1c6e8c; --foam: #eef4f3; --card: #ffffff; --line: #cfdcdd; --red: #d83a2e; --buoy: #f3c13a; --dim: #5b6f7c; --caps: "Josefin Sans", "Gill Sans", sans-serif; --sans: "Public Sans", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--foam); color: var(--navy); font: 16.5px/1.6 var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--sea); text-underline-offset: 3px; }
+main { flex: 1; width: min(1060px, 100% - 40px); margin: 0 auto; padding: 30px 0 60px; }
+h1 { font: 600 clamp(30px, 4.4vw, 50px)/1.12 var(--caps); letter-spacing: .01em; margin: 0 0 14px; max-width: 20ch; }
+h2 { font: 600 17px/1.2 var(--caps); letter-spacing: .16em; text-transform: uppercase; margin: 0 0 14px; color: var(--sea); }
+code { font: 13px var(--mono); background: #e1ebec; padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { font: 13px/1.5 var(--mono); background: #0d2440; color: #d6e6ea; padding: 14px 16px; border-radius: 6px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kicker { margin: 0 0 10px; font: 600 13px var(--caps); letter-spacing: .22em; text-transform: uppercase; color: var(--red); }
+.lead { font-size: 18.5px; color: #33495a; max-width: 62ch; margin: 0 0 8px; }
+.small { font-size: 14px; color: var(--dim); margin: 14px 0 0; }
+.no { margin: 0 0 14px; padding: 10px 14px; border-left: 4px solid var(--red); background: #fbe9e6; }
+
+.top { background: var(--navy); color: var(--foam); padding: 16px max(20px, (100% - 1060px) / 2); display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; border-bottom: 5px solid var(--buoy); }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--foam); text-decoration: none; font: 600 30px/1 var(--caps); letter-spacing: .14em; text-transform: uppercase; }
+.brand svg { width: 42px; height: 42px; fill: var(--foam); stroke: var(--foam); stroke-width: 1.4; stroke-linejoin: round; }
+.brand svg .sea { fill: none; stroke: var(--buoy); stroke-width: 2.4; stroke-linecap: round; }
+.brand small { display: block; margin-top: 6px; font: 400 11.5px var(--sans); letter-spacing: .08em; text-transform: none; color: #a9c2cf; }
+.top nav { display: flex; gap: 22px; font: 600 15px var(--caps); letter-spacing: .14em; text-transform: uppercase; }
+.top nav a { color: var(--foam); text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+.top nav a:hover { border-color: var(--buoy); }
+
+.hero { padding: 26px 0 24px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.sheet { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--navy); border-radius: 4px; padding: 22px 26px 26px; }
+.sheet.tide { border-top-color: var(--sea); }
+.sheet.debug { border-top-color: var(--red); }
+.narrow { max-width: 520px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; vertical-align: top; }
+th { font: 600 12.5px var(--caps); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.flag { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.flag.free { background: #dff1e4; color: #1d6b3a; }
+.flag.taken { background: #fde9c8; color: #8a5a00; }
+.tides { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tides li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; background: #e6f1f4; border-left: 4px solid var(--sea); border-radius: 0 4px 4px 0; }
+.tides b { font: 600 20px var(--caps); letter-spacing: .06em; }
+.crew { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.crew li { display: grid; gap: 2px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--foam); }
+.crew strong { font: 600 19px var(--caps); letter-spacing: .04em; }
+.crew span { color: var(--dim); font-size: 14.5px; }
+.crew .duty { justify-self: start; margin-top: 8px; font-style: normal; font-size: 12.5px; font-weight: 600; padding: 1px 10px; border-radius: 999px; background: #e1ebec; color: var(--dim); }
+.crew .duty.on { background: #dff1e4; color: #1d6b3a; }
+form.strip { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 18px 0 0; }
+form.stack { display: grid; gap: 12px; }
+label { display: grid; gap: 5px; font: 600 12.5px var(--caps); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+input { font: 15px var(--sans); color: var(--navy); background: #fff; border: 1px solid #9fb4bb; border-radius: 4px; padding: 9px 11px; min-width: 200px; }
+input:focus { outline: 3px solid var(--buoy); }
+.button { justify-self: start; font: 600 15px var(--caps); letter-spacing: .12em; text-transform: uppercase; background: var(--navy); color: var(--foam); border: 0; border-radius: 4px; padding: 11px 20px 9px; cursor: pointer; }
+.button:hover { background: var(--sea); }
+output { align-self: center; color: var(--sea); font-weight: 600; }
+.foot { background: var(--navy); color: #a9c2cf; padding: 16px max(20px, (100% - 1060px) / 2) 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; font-size: 13.5px; }
+.foot a { color: var(--foam); }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } }

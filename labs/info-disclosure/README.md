@@ -1,69 +1,64 @@
-# Information Disclosure & JS Leaks — Vulnerable Range
+# Information disclosure · Slipway
 
-Nine intentionally-leaky sites. Each one is an ordinary web app that gives away something it
-shouldn't — in its HTML, its JavaScript, a file it left exposed, or an error it shows too freely.
-Find what's leaking, read it, and follow it to the flag.
+Slipway is the website of a small harbour: who is moored where, the tide tables, the crew. It
+was built in a hurry and deployed with a copy command, and it shows. Nothing here needs an
+attack: the site gives everything away to anybody who reads what it sends.
 
-Backend is **PHP 8.2 + Apache** — enough to serve the exposed `.git` / `.DS_Store` / backup files,
-run the leaky diagnostic and error endpoints, and expose environment variables through `phpinfo()`.
+| | |
+|---|---|
+| App | http://127.0.0.1:8300 |
+| Stack | PHP 8.3, Apache |
+| Flags | `FLAG{leak_xxxxxxxx}`, ten of them |
 
-> Intentionally vulnerable. Run it on **loopback only** — never expose it to a network.
+## Start it
 
-## Run
+From the repository root:
 
 ```bash
-docker compose up --build
-# open http://127.0.0.1:8081
+docker compose up -d --build hub info-disclosure
 ```
 
-Submit flags from the landing page; progress is saved in a cookie. Flags look like
-`FLAG{leak_xxxxxxxx}` and are neutral — solving a lab never reveals its technique.
+Then open the hub at http://127.0.0.1:8000 and pick **Information disclosure**.
 
-## The labs
+## How it is played
 
-| # | App | What it is | Difficulty |
-|---|-----|-----------|:---:|
-| 1 | LaunchPad | Product site · coming soon | ● |
-| 2 | TaskFlow | SaaS app · JS bundle | ●● |
-| 3 | CryptoWidget | Embeddable widget · obfuscated JS | ●●● |
-| 4 | DashKit | Analytics dashboard · SPA | ●● |
-| 5 | DevBlog | Personal blog · deployed from git | ●●● |
-| 6 | StudioFiles | Design studio · shared assets | ●● |
-| 7 | LegacyPortal | Old intranet · PHP | ● |
-| 8 | ShopCart | E-commerce · product API | ●● |
-| 9 | OpsHub | Server monitoring · ops panel | ●● |
+- **Read sources, not pages.** `view-source:`, the scripts (beautified), the response headers
+  (`curl -i`) and what the API really sends.
+- **Ask for what is mentioned.** Every address and every key you need is written somewhere on
+  the site. There is nothing to brute-force.
+- **Keep notes.** The last challenge needs three things that leak in three different places.
+- Optional tools: `jq`, `js-beautify`, `git`.
 
-Intended bug and full walkthrough for each one in **`SOLUTIONS.md`** (spoilers). The payload-first
-cheat sheet is served at **`/reference/`**.
+## Challenges
 
-## Toolkit (player side)
+| # | Tier | Challenge | Points |
+|---|------|-----------|:------:|
+| 1 | Easy | A note between developers | 100 |
+| 2 | Easy | Not for search engines | 100 |
+| 3 | Medium | The script every page loads | 200 |
+| 4 | Medium | What the bundler left out | 200 |
+| 5 | Medium | A copy, just in case | 200 |
+| 6 | Medium | The page for developers | 200 |
+| 7 | Medium | Between the lines | 200 |
+| 8 | Hard | Deployed with everything | 300 |
+| 9 | Hard | More than the page shows | 300 |
+| 10 | Final | The harbour office | 500 |
 
-`curl` · `grep` · `js-beautify` / `prettier` · `jq` · `git-dumper` · `gitleaks` / `trufflehog` ·
-a `.DS_Store` parser (`ds_store_exp`) · `ffuf` for content discovery.
+The technique behind each one is in the hub once you solve it, and in [`SOLUTIONS.md`](SOLUTIONS.md)
+if you get stuck.
 
-## Layout
+## How it is built
 
-```
-info-disclosure/
-├── Dockerfile                 php:8.2-apache + git
-├── docker-compose.yml         loopback 127.0.0.1:8081
-├── docker/
-│   ├── app.conf               serves dotfiles (.git / .DS_Store) on purpose
-│   ├── php.ini                display_errors on, variables_order EGPCS (phpinfo lab)
-│   └── entrypoint.sh          builds the exposed .git, writes the leaked files
-├── reference/index.html       the payload cheat sheet (served at /reference/)
-└── src/
-    ├── index.php              landing (lab grid + progress)
-    ├── lib.php  style.css  submit.php
-    └── u_<lab>/…              one folder per lab (bespoke design + the leak)
-```
+- One PHP application (`app/`): `lib/site.php` has the pages people are meant to see,
+  `lib/api.php` the API, the scripts and the files that should not be there.
+- The keys that lead to each flag (the invite code, the API key, the tokens, the salt) are
+  derived from the flags on every start: different in every container, the same after a
+  restart.
+- `/.git/` is a real repository, written object by object by `docker/seed.php` on every start,
+  so that the secret in its history is this container's flag. `git fsck` is happy with it.
+- The scripts and their source maps are built on the way out, with the container's keys in
+  them. The directory listing is the application's own page, in the web server's clothes.
+- `tests/solve.py` solves all ten and checks that no flag shows anywhere but at the end of its
+  own leak.
 
-## Notes
-
-- The exposed `.git` (DevBlog) is built at startup so the flag lives in commit history, not on disk
-  in the working tree. The `.DS_Store` (StudioFiles) and `config.php.bak` (LegacyPortal) are written
-  at startup too, so no flag ships in plaintext in the repo.
-- Flags are random for every new container and stay the same across restarts; pin one with
-  `F_<SLUG>` in `docker-compose.yml`. `entrypoint.sh` writes endpoint flags to a state dir and
-  materialises the file/VCS ones; the submit form only sees their SHA-256.
-- Apache serves on **8081** inside the container so the player-facing URL matches the hints.
+This lab replaces the information disclosure module of the first version of the project.

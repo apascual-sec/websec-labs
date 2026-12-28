@@ -1,0 +1,185 @@
+{
+  "id": "info-disclosure",
+  "order": 160,
+  "title": "Information disclosure",
+  "flag_prefix": "leak",
+  "app": "Slipway",
+  "app_kind": "a small marina's website",
+  "summary": "Nothing to inject and nothing to break: the site gives it away. A comment in the HTML, a folder that lists itself, a key in a script, a source map, a backup of the configuration, an error page for developers, a debug header, a deployed .git folder, an API that sends too much, and a door that opens with three leaks put together.",
+  "stack": [
+    "PHP 8.3",
+    "Apache"
+  ],
+  "compose": "info-disclosure",
+  "services": [
+    {
+      "name": "Slipway",
+      "url": "http://127.0.0.1:8300"
+    }
+  ],
+  "brief": [
+    "Slipway is the website of a small harbour: who is moored where, the tide tables, the crew. It was built in a hurry and deployed with a copy command, and it shows.",
+    "Every flag is somewhere the public was never meant to look, and getting to it takes no attack: read what the site sends you, all of it, and ask for the things it mentions. The last one needs three separate leaks."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8300.",
+    "Flags look like FLAG{leak_xxxxxxxx} and are dealt again for every new container.",
+    "There is nothing to brute-force: every address and every key you need is written somewhere on the site. A short list of common backup extensions is the most guessing you will do.",
+    "Read sources, not pages: view-source, the scripts, the response headers, and what the API really sends (curl -i).",
+    "Useful and optional: jq, js-beautify, git. Nothing else is needed.",
+    "`docker compose restart info-disclosure` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "comment",
+      "tier": "easy",
+      "points": 100,
+      "title": "A note between developers",
+      "where": "/",
+      "objective": "The front page looks finished. Its source says a little more than the page does. Find what the developers left for each other and use it.",
+      "hints": [
+        "Look at the source of the front page, not at the page: curl -s http://127.0.0.1:8300/ or view-source in the browser.",
+        "There is an HTML comment in it, with an address and a code.",
+        "Open /beta and give it the invite code from the comment: /beta?invite=BETA-……"
+      ],
+      "technique": "Secrets in HTML comments",
+      "ref": "#the-page"
+    },
+    {
+      "id": "listing",
+      "tier": "easy",
+      "points": 100,
+      "title": "Not for search engines",
+      "where": "/robots.txt",
+      "objective": "The site asks search engines not to look in a few places. Look there. One of them is a folder that shows its own contents.",
+      "hints": [
+        "Every site can have a /robots.txt. It is a list of the places its owner would rather you did not visit.",
+        "/exports/ is a folder without an index page, and the server lists what is in it.",
+        "Open /exports/berth-holders-2026.csv and read the gate code of the harbour master's berth."
+      ],
+      "technique": "robots.txt and a directory listing",
+      "ref": "#the-usual-places"
+    },
+    {
+      "id": "bundle",
+      "tier": "medium",
+      "points": 200,
+      "title": "The script every page loads",
+      "where": "/assets/app.min.js",
+      "objective": "The tide widget is drawn by a script. The script also knows how to do something the site never does. Do it.",
+      "hints": [
+        "Open /assets/app.min.js. It is one line: put it through a beautifier (js-beautify, or the {} button of the browser's debugger) and read all of it.",
+        "A feature that is switched off is still in the file: an address under /api/v1/, a header name and the value that goes in it.",
+        "curl -H 'X-Api-Key: sw_live_……' http://127.0.0.1:8300/api/v1/export/berths"
+      ],
+      "technique": "An API key and an unlinked endpoint in a JavaScript bundle",
+      "ref": "#the-scripts"
+    },
+    {
+      "id": "sourcemap",
+      "tier": "medium",
+      "points": 200,
+      "title": "What the bundler left out",
+      "where": "/berths",
+      "objective": "The script of the berths page is minified and has nothing interesting in it. It says where to find the files it was built from.",
+      "hints": [
+        "Read the last line of /assets/booking.min.js.",
+        "A source map is a JSON file with the original sources in it, including files that never made it into the bundle: curl -s http://127.0.0.1:8300/assets/booking.min.js.map | jq -r '.sourcesContent[]'",
+        "The second source has an address and a key: /api/v1/reports/moorings?key=rk_……"
+      ],
+      "technique": "A source map published with the script",
+      "ref": "#the-scripts"
+    },
+    {
+      "id": "backup",
+      "tier": "medium",
+      "points": 200,
+      "title": "A copy, just in case",
+      "where": "/config.php",
+      "objective": "The site's settings are in /config.php. Asking for it gives you an empty page, because the server runs it. Somebody made a copy before changing it. Find the copy.",
+      "hints": [
+        "The server runs files that end in .php and sends every other file as it is. A copy of a PHP file under another name is just text.",
+        "People and editors name copies in a handful of ways: config.php.bak, config.php~, config.php.old, config.php.save, .config.php.swp, config.bak.",
+        "curl -s http://127.0.0.1:8300/config.php.bak"
+      ],
+      "technique": "A backup of a source file served as text",
+      "ref": "#the-usual-places"
+    },
+    {
+      "id": "errors",
+      "tier": "medium",
+      "points": 200,
+      "title": "The page for developers",
+      "where": "/api/v1/tides",
+      "objective": "The tides API answers politely to a wrong date. Make it fail in a way nobody planned for, and read what it says when it does.",
+      "hints": [
+        "A wrong date gets a tidy error. Send something that is not a date at all: not a different text, a different kind of thing.",
+        "In a query string, date[]=1 makes the parameter an array. The code expects a string.",
+        "curl -s 'http://127.0.0.1:8300/api/v1/tides?date[]=1' shows the application settings: an internal address and its token. Then /api/v1/internal/report?token=it_……"
+      ],
+      "technique": "A verbose error page that prints the settings",
+      "ref": "#errors"
+    },
+    {
+      "id": "headers",
+      "tier": "medium",
+      "points": 200,
+      "title": "Between the lines",
+      "where": "/api/v1/tides",
+      "objective": "The answers of the API are short and say nothing they should not. The part of the answer you do not usually look at says more.",
+      "hints": [
+        "Ask for the headers as well: curl -i http://127.0.0.1:8300/api/v1/tides",
+        "One header is a link. Frameworks add it when their debug profiler is switched on.",
+        "Open the address in X-Debug-Token-Link: /_profiler/……"
+      ],
+      "technique": "A debug profiler linked from a response header",
+      "ref": "#headers"
+    },
+    {
+      "id": "git",
+      "tier": "hard",
+      "points": 300,
+      "title": "Deployed with everything",
+      "where": "/.git/HEAD",
+      "objective": "The site was put on the server by copying the developers' working folder, all of it. The secret was taken out of the code a commit ago. Find it.",
+      "hints": [
+        "curl http://127.0.0.1:8300/.git/HEAD answers. The folder does not list its files, but a git repository always has the same ones: HEAD, refs/heads/<branch>, logs/HEAD, objects/xx/yyyy….",
+        "refs/heads/main holds the hash of the last commit. Each object is at .git/objects/<first two characters>/<the rest>, compressed with zlib. A commit names its tree and its parent, and a tree names its files. git-dumper does the walking for you.",
+        "Download the objects into an empty repository (the solutions have ten lines of shell that do it) and run git log -p: the first commit has the secret that the second one removed."
+      ],
+      "technique": "An exposed .git folder: secrets in the history",
+      "ref": "#git"
+    },
+    {
+      "id": "api",
+      "tier": "hard",
+      "points": 300,
+      "title": "More than the page shows",
+      "where": "/crew",
+      "objective": "The crew page shows four names and four jobs. It gets them from the API. Look at what the API sends, and use what the page throws away.",
+      "hints": [
+        "The page is filled in by /assets/crew.min.js. Find the address it reads and ask for it yourself.",
+        "curl -s http://127.0.0.1:8300/api/v1/crew | jq . The API sends the whole record of each person, and one of them has a token, what it is for and where to use it.",
+        "curl -H 'Authorization: Bearer hm_……' http://127.0.0.1:8300/api/v1/office/ledger"
+      ],
+      "technique": "Excessive data exposure in an API response",
+      "ref": "#the-api"
+    },
+    {
+      "id": "office",
+      "tier": "final",
+      "points": 500,
+      "title": "The harbour office",
+      "where": "/office",
+      "objective": "The office is for staff, and there is no password to find. A device that signed in before is remembered. Become one: you need to know how a device is remembered, the secret it is done with, and who to be. Each is leaking somewhere else.",
+      "hints": [
+        "The sign-in page loads a script with a source map. One of its sources explains, in a comment, exactly how the cookie sw_device is made, and what is missing.",
+        "The missing piece is a setting in the server's environment. The status page links to a health check, and the health check has a long version. The staff number is in the crew API.",
+        "printf 'hm-014:%s' \"$(printf 'hm-014:ds_……' | openssl sha1 -r | cut -d' ' -f1)\" | base64 | tr -d '\\n'  and send the result as the cookie sw_device to /office"
+      ],
+      "technique": "Chaining leaks: source map, environment in a health check, API data",
+      "ref": "#chaining"
+    }
+  ]
+}
