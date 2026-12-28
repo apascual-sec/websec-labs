@@ -1,0 +1,55 @@
+/* Confetti. A stationery shop on a party day: warm white card, navy ink, five loud paper
+   colours, and every proof printed on a slightly crooked card. */
+@font-face { font-family: "Sora"; src: url("fonts/sora.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Literata"; src: url("fonts/literata-italic.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: swap; }
+
+:root { --card: #fffaf2; --ink: #1c1a3b; --dim: #6c6a86; --line: #ebe2d2; --pink: #ff4d8d; --yellow: #ffc83a; --blue: #3d7bfd; --green: #17c39b; --purple: #8a5cf6; --sans: "Sora", system-ui, sans-serif; --hand: "Literata", Georgia, serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--card); color: var(--ink); font: 16px/1.6 var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--blue); text-underline-offset: 3px; }
+main { flex: 1; width: min(1080px, 100% - 40px); margin: 0 auto; padding: 26px 0 64px; }
+h1 { font-weight: 800; font-size: clamp(32px, 5vw, 58px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 14px; max-width: 16ch; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f3ecdf; padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.tag { margin: 0 0 10px; font-weight: 700; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--pink); }
+.lead { font-size: 19px; color: #3e3c5e; max-width: 60ch; margin: 0 0 26px; }
+.small { font-size: 14px; color: var(--dim); margin: 12px 0 0; }
+
+.top { width: min(1080px, 100% - 40px); margin: 0 auto; padding: 20px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
+.logo { position: relative; font-weight: 800; font-size: 28px; letter-spacing: -.05em; color: var(--ink); text-decoration: none; }
+.logo span { position: absolute; right: -16px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); box-shadow: 9px 9px 0 -2px var(--yellow), -3px 15px 0 -3px var(--blue); }
+.top nav { display: flex; gap: 22px; font-weight: 600; }
+.top nav a { color: var(--ink); text-decoration: none; }
+.top nav a:hover { color: var(--pink); }
+
+/* The confetti falls in a strip of its own on the right, so a dot never lands on the words. */
+.hero { position: relative; padding: 34px 20% 24px 0; }
+.hero::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 17%; pointer-events: none; background-repeat: no-repeat;
+  background-image: radial-gradient(circle at 14% 24%, var(--pink) 0 7px, transparent 8px), radial-gradient(circle at 58% 12%, var(--blue) 0 9px, transparent 10px), radial-gradient(circle at 34% 56%, var(--yellow) 0 8px, transparent 9px), radial-gradient(circle at 88% 68%, var(--green) 0 6px, transparent 7px), radial-gradient(circle at 10% 82%, var(--purple) 0 6px, transparent 7px), radial-gradient(circle at 92% 36%, var(--yellow) 0 5px, transparent 6px), radial-gradient(circle at 56% 90%, var(--pink) 0 5px, transparent 6px); }
+@media (max-width: 760px) { .hero { padding-right: 0; } .hero::after { display: none; } }
+.hero h1 { font-size: clamp(40px, 7vw, 82px); max-width: 13ch; }
+.tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.tools a { display: block; height: 100%; padding: 20px 22px; background: #fff; border: 2px solid var(--ink); border-radius: 18px; color: var(--ink); text-decoration: none; box-shadow: 5px 5px 0 var(--accent); transition: transform .12s, box-shadow .12s; }
+.tools a:hover { transform: translate(-3px, -3px) rotate(-.6deg); box-shadow: 9px 9px 0 var(--accent); }
+.tools .no { font-weight: 700; font-size: 12px; letter-spacing: .14em; color: var(--dim); }
+.tools strong { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 6px; }
+.tools p { margin: 0; font-size: 14px; color: #4a4868; }
+.pink { --accent: var(--pink); } .yellow { --accent: var(--yellow); } .blue { --accent: var(--blue); } .green { --accent: var(--green); } .purple { --accent: var(--purple); }
+
+.bench { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
+.sheet { background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 22px 24px; min-width: 0; }
+.narrow { max-width: 560px; }
+.prose p { max-width: 70ch; }
+label { display: block; font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+textarea { display: block; width: 100%; font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 12px; padding: 12px 14px; resize: vertical; }
+textarea:focus { outline: 4px solid var(--yellow); }
+.button { display: inline-block; margin-top: 14px; font: 700 16px var(--sans); background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 12px 24px; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--pink); }
+
+.proof { min-width: 0; min-height: 240px; padding: 26px; border-radius: 18px; background: var(--accent); display: grid; align-content: center; }
+.waiting { margin: 0; text-align: center; font: italic 22px var(--hand); color: var(--ink); opacity: .75; }
+.card { margin: 0; background: #fff; color: var(--ink); font: italic 500 20px/1.55 var(--hand); padding: 30px 28px; border-radius: 6px; transform: rotate(-1.2deg); box-shadow: 0 14px 30px rgba(28, 26, 59, .28); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 560px; overflow: auto; }
+.proof .tag { color: var(--ink); }
+.jam { margin: 0; background: var(--ink); color: #ffe9a8; font: 13px/1.55 ui-monospace, Menlo, Consolas, monospace; padding: 16px 18px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.foot { width: min(1080px, 100% - 40px); margin: 0 auto; padding: 16px 0 28px; border-top: 2px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--dim); }
+
+@media (max-width: 800px) { .bench { grid-template-columns: 1fr; } }
