@@ -1,0 +1,147 @@
+{
+  "id": "ssrf",
+  "order": 50,
+  "title": "Server-side request forgery",
+  "flag_prefix": "ssrf",
+  "app": "Dogear",
+  "app_kind": "a shelf for the links you mean to read",
+  "summary": "An app whose every feature fetches an address you type: previews, imports, feeds, pictures, webhooks. Behind it, on the same machine, sit a wiki, a deploy API, a Redis and the cloud's metadata service. Nine fetchers, nine ideas of a safe address.",
+  "stack": ["PHP 8.3", "Apache", "curl", "Redis", "SQLite"],
+  "compose": "ssrf",
+  "services": [
+    {"name": "Dogear", "url": "http://127.0.0.1:8150"},
+    {"name": "Exploit server", "url": "http://localhost:8151"}
+  ],
+  "brief": [
+    "Dogear saves links. To do that it fetches them: the page for a preview, the feed for new posts, a picture for your shelf. The request leaves from Dogear's server, and that server can reach things you cannot: internal tools that listen on loopback, a cache with no password, the metadata service of its cloud.",
+    "Each challenge is one feature and one secret that only that feature can reach. Find out what the feature refuses, and then how to ask for the same thing in words it does not refuse. The exploit server is yours: it can answer with any status and headers you like, and it logs every request it receives."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8150. The exploit server on localhost:8151 is your own machine.",
+    "Flags look like FLAG{ssrf_xxxxxxxx} and are dealt again for every new container.",
+    "The internal services are not published: from your machine their ports are closed. Dogear's own health page tells you what exists.",
+    "For Dogear's filters the exploit server counts as a site on the internet, even though it runs on the same machine.",
+    "No scanning marathon is needed: every address you need is written somewhere in the app.",
+    "Broke something? `docker compose restart ssrf` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "preview", "tier": "easy", "points": 100,
+      "title": "Save a link",
+      "where": "/save",
+      "objective": "Dogear's staff keep a wiki that only answers on the server itself. Read the break-glass code in it.",
+      "hints": [
+        "When you save a link, the page is fetched by Dogear's server, not by your browser. Save an address of the exploit server and look at who came asking.",
+        "A server can reach addresses that mean nothing from outside, starting with itself: 127.0.0.1 on whatever ports are listening.",
+        "The footer links to a health page that lists every service Dogear depends on, with addresses. Save the address of the wiki."
+      ],
+      "technique": "Basic SSRF to an internal service",
+      "ref": "#basic"
+    },
+    {
+      "id": "file", "tier": "easy", "points": 100,
+      "title": "Import bookmarks",
+      "where": "/import",
+      "objective": "The importer checks bookmark files with a key kept on the server's disk. Read the key.",
+      "hints": [
+        "The importer takes the address of a file, \"wherever it lives\". An address starts with a scheme, and http is only one of them.",
+        "The library that fetches web pages can usually open local files too. Try the passwd file first: it is always there.",
+        "The health page names the file where the import key is stored."
+      ],
+      "technique": "SSRF with the file:// scheme",
+      "ref": "#schemes"
+    },
+    {
+      "id": "reader", "tier": "medium", "points": 200,
+      "title": "Reader view",
+      "where": "/reader",
+      "objective": "The render farm behind Reader view has a control page on the server. Get its enrolment key.",
+      "hints": [
+        "Reader view refuses addresses that point at the server itself. Try a few and work out how it recognises them: by what they are, or by how they are written?",
+        "It compares the host with a short list of names. The loopback address can be written in many ways that are not on any list.",
+        "127.0.0.1 is also 127.1, 2130706433 and 0x7f000001. The health page has the port of the render farm."
+      ],
+      "technique": "Denylist bypass with alternative IP notations",
+      "ref": "#denylist"
+    },
+    {
+      "id": "avatar", "tier": "medium", "points": 200,
+      "title": "Shelf picture",
+      "where": "/avatar",
+      "objective": "Pictures may only come from Dogear's image host. Reach the picture store on the server and get its upload secret.",
+      "hints": [
+        "The rule is about how the address begins. Find out exactly how much of the address is compared.",
+        "It only checks that the text starts with http://cdn.dogear.test. What comes right after a host name decides whether that was the host at all.",
+        "In http://name@host/ the part before the @ is a user name, and the request goes to what comes after it."
+      ],
+      "technique": "Allowlist bypass with URL userinfo",
+      "ref": "#allowlist"
+    },
+    {
+      "id": "feeds", "tier": "medium", "points": 200,
+      "title": "Follow a feed",
+      "where": "/feeds",
+      "objective": "The feed worker has a status page on the server. Get its scheduler token.",
+      "hints": [
+        "This check is done properly: the name is resolved and private addresses are refused, however you write them. Look at what happens after the check.",
+        "The fetcher follows redirects, and nobody checks where a redirect leads.",
+        "On the exploit server, store a page with status 302 and a Location header that points at the feed worker. Then follow that page as a feed."
+      ],
+      "technique": "Filter bypass through a redirect",
+      "ref": "#redirects"
+    },
+    {
+      "id": "hooks", "tier": "medium", "points": 200,
+      "title": "Webhook",
+      "where": "/hooks",
+      "objective": "Dogear signs the events it sends to webhooks with a token of its own. Get the token.",
+      "hints": [
+        "The page only says whether the event was delivered. Whatever the request contains, you will not see it there.",
+        "You do not need to read an answer when you are the one receiving the request.",
+        "Send the test event to the exploit server and read the headers of the request in its log."
+      ],
+      "technique": "Blind SSRF, secrets in the outgoing request",
+      "ref": "#blind"
+    },
+    {
+      "id": "imageproxy", "tier": "hard", "points": 300,
+      "title": "Image proxy",
+      "where": "/img?url=https://example.com/a.png",
+      "objective": "Dogear runs in the cloud, and its image proxy has an instance role. Get the secret access key of that role.",
+      "hints": [
+        "The proxy resolves the host and refuses loopback and the private ranges, and it does not follow redirects. Think about which other addresses only make sense from inside.",
+        "Cloud instances can ask a metadata service about themselves at a fixed link-local address that is in none of the private ranges.",
+        "Walk it like a directory: http://169.254.169.254/latest/meta-data/ and then iam/security-credentials/ and the name it gives you."
+      ],
+      "technique": "SSRF to the cloud metadata service",
+      "ref": "#cloud-metadata"
+    },
+    {
+      "id": "legacy", "tier": "hard", "points": 300,
+      "title": "Old sources",
+      "where": "/legacy",
+      "objective": "Dogear's cache holds the password of its mail server. Get it.",
+      "hints": [
+        "This fetcher speaks gopher, dict and ftp, away from web ports and not to \"this machine\", by name. The health page says where the cache listens.",
+        "Redis reads plain lines of text and needs no password here. dict:// sends a line for you: try a command that lists what is stored.",
+        "dict:// turns every colon in the command into a space, which ruins a key with colons in its name. gopher:// sends exactly the bytes you write after the first character of the path: one command, a line break, QUIT."
+      ],
+      "technique": "Protocol smuggling to Redis with dict:// and gopher://",
+      "ref": "#other-protocols"
+    },
+    {
+      "id": "partners", "tier": "final", "points": 500,
+      "title": "Partner logo",
+      "where": "/partners",
+      "objective": "The deploy API on the server gives out the decryption key of the latest backup. Get it.",
+      "hints": [
+        "This fetcher only accepts addresses on Dogear itself, and the comparison is exact: no user names, no other ports. So the request has to start on Dogear. Look for something on Dogear that sends its visitor elsewhere.",
+        "Every link on the shelf goes through a click tracker that redirects to any address. The logo fetcher follows redirects.",
+        "The deploy API explains itself on its front page. It wants a token first, and the token has to be passed in the next request: mind the encoding of an address inside an address inside a form."
+      ],
+      "technique": "Exact allowlist bypass through an open redirect, chained requests",
+      "ref": "#open-redirect"
+    }
+  ]
+}
