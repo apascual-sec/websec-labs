@@ -13,6 +13,10 @@ A job is a JSON file written by the lab (see queue.php):
 
 Steps: goto <url> · wait <seconds> · click <css selector> · tap <x> <y> · type <css selector> <text>
        · eval <js>
+       · press <label> [pause]   press, one after another, every button whose label starts so
+       · point <x> <y>           move the mouse to a point of the window, then click (0-1: a fraction of it)
+       · dblpress <label>        double-click such a button in the window that is in front
+       · stay <url prefix>       end the visit unless the tab is still on an address that starts so
 
 Chromium is driven over the DevTools pipe (file descriptors 3 and 4), so no debugging port is
 ever opened inside the container. Standard library only.
@@ -81,6 +85,8 @@ class Browser:
         self.next_id = 0
         self.events = []
         self.session = None
+        self.target = None
+        self.opened = []            # the features of the last window.open() of the page
 
     # -- wire format: JSON messages separated by a NUL byte ---------------------------------
     def _read(self, deadline):
@@ -124,6 +130,8 @@ class Browser:
                       "params": {"accept": True}, "sessionId": message.get("sessionId")}
             os.write(self.tx, json.dumps(answer).encode() + b"\0")
         elif method:
+            if method == "Page.windowOpen":
+                self.opened = list(message.get("params", {}).get("windowFeatures", []))
             self.events.append(method)
 
     def idle(self, seconds, until=None):
@@ -144,6 +152,7 @@ class Browser:
         attached = self.call("Target.attachToTarget",
                              {"targetId": target["targetId"], "flatten": True}, session=False)
         self.session = attached["sessionId"]
+        self.target = target["targetId"]
         self.call("Page.enable")
         self.call("Network.enable")
         # a real visitor is looking at the tab: without this, autofocus and focus events never fire
@@ -184,6 +193,110 @@ class Browser:
         if self.click(selector):
             self.call("Input.insertText", {"text": text})
 
+    # -- people who do as the page says -------------------------------------------------------
+    def buttons(self, label):
+        """The buttons of the page whose label starts with `label`: [text, x, y] of each, top to bottom."""
+        return self.evaluate(BUTTONS % json.dumps(label.lower())) or []
+
+    def press(self, label, pause=1.0, limit=6):
+        """Presses every such button once, in the order of the page. A button that moved or changed its label is a new one."""
+        pressed = set()
+        for _ in range(limit):
+            fresh = [found for found in self.buttons(label) if tuple(found) not in pressed]
+            if not fresh:
+                break
+            text, x, y = fresh[0]
+            pressed.add((text, x, y))
+            self.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
+            self.tap(x, y)
+            self.idle(pause)
+        return len(pressed)
+
+    def point(self, x, y):
+        """Moves the mouse to a point of the window the way a hand does, stops, and clicks."""
+        width, height = self.evaluate("[innerWidth, innerHeight]") or [1280, 720]
+        x = x * width if 0 < x <= 1 else x
+        y = y * height if 0 < y <= 1 else y
+        for step in range(1, 13):
+            self.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": width / 2 + (x - width / 2) * step / 12,
+                                                   "y": height / 2 + (y - height / 2) * step / 12})
+            self.idle(0.03)
+        self.idle(0.8)
+        self.tap(x, y)
+
+    def popup(self):
+        """The window this tab opened with window.open(), if it is still there."""
+        for info in self.call("Target.getTargets", session=False).get("targetInfos", []):
+            if info.get("type") == "page" and info.get("openerId") == self.target:
+                return info["targetId"]
+        return None
+
+    def dblpress(self, label):
+        """A double click on a button of the window in front.
+
+        A window the page opened lies over the tab. Chromium without a screen gives every window
+        a place of its own, so the screen is worked out here: a pop-up asked for with width,
+        height, left and top is a window whose corner is at that point of the screen and whose
+        page, of that size, starts POPUP_BARS below it, under the title and the address as on
+        a desktop; one opened without a size is a new tab, in the place of the old.
+        The first press goes to the window in front. If that closes it, the rest of the double
+        click lands on whatever is under the same point of the screen: the tab.
+        """
+        mine = self.session
+        metrics = "[screenX + (outerWidth - innerWidth) / 2, screenY + outerHeight - innerHeight, innerWidth, innerHeight]"
+        tab_x, tab_y, tab_width, tab_height = self.evaluate(metrics) or [0, 0, 1280, 720]
+        front = self.popup()
+        if not front:
+            found = self.buttons(label)
+            if found:
+                _, x, y = found[0]
+                for count in (1, 2):
+                    for kind in ("mousePressed", "mouseReleased"):
+                        self.call("Input.dispatchMouseEvent", {"type": kind, "x": x, "y": y, "button": "left", "clickCount": count})
+            return bool(found)
+        asked = {}
+        for feature in self.opened:
+            name, _, value = str(feature).partition("=")
+            try:
+                asked[name.strip().lower()] = float(value)
+            except ValueError:
+                pass
+        if "width" in asked and "height" in asked:
+            left = asked.get("left", asked.get("screenx", tab_x))
+            top = asked.get("top", asked.get("screeny", tab_y)) + POPUP_BARS
+            width, height = max(100.0, asked["width"]), max(100.0, asked["height"])
+        else:
+            left, top, width, height = tab_x, tab_y, tab_width, tab_height
+        try:
+            self.session = self.call("Target.attachToTarget", {"targetId": front, "flatten": True}, session=False)["sessionId"]
+            self.call("Emulation.setDeviceMetricsOverride",
+                      {"width": int(width), "height": int(height), "deviceScaleFactor": 1, "mobile": False})
+            self.idle(0.3)
+            found = self.buttons(label)
+            if not found:
+                return False
+            _, x, y = found[0]
+            self.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y})
+            self.call("Input.dispatchMouseEvent", {"type": "mousePressed", "x": x, "y": y, "button": "left", "clickCount": 1})
+        finally:
+            self.session = mine
+        self.idle(0.12)
+        if self.popup() == front:
+            # still in front: the whole double click is the pop-up's
+            under, at_x, at_y = self.call("Target.attachToTarget", {"targetId": front, "flatten": True}, session=False)["sessionId"], x, y
+        else:
+            under, at_x, at_y = mine, left + x - tab_x, top + y - tab_y
+            if not (0 <= at_x < tab_width and 0 <= at_y < tab_height):
+                return True
+        self.session = under
+        try:
+            self.call("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": at_x, "y": at_y, "button": "left", "clickCount": 1})
+            for kind in ("mousePressed", "mouseReleased"):
+                self.call("Input.dispatchMouseEvent", {"type": kind, "x": at_x, "y": at_y, "button": "left", "clickCount": 2})
+        finally:
+            self.session = mine
+        return True
+
     def close(self):
         try:
             self.call("Browser.close", timeout=3, session=False)
@@ -203,6 +316,24 @@ class Browser:
             except OSError:
                 pass
 
+
+# The title bar and the address bar of a pop-up window, in pixels, as desktop Chromium draws them.
+POPUP_BARS = 60
+
+# What a visitor takes for a button, and where its middle is.
+BUTTONS = """(() => {
+  const out = [];
+  for (const e of document.querySelectorAll('button, input[type=button], input[type=submit]')) {
+    const text = (e.innerText || e.value || '').trim().replace(/\\s+/g, ' ');
+    if (!text.toLowerCase().startsWith(%s)) continue;
+    const style = getComputedStyle(e), box = e.getBoundingClientRect();
+    if (style.display === 'none' || style.visibility === 'hidden' || box.width < 2 || box.height < 2) continue;
+    const x = Math.round(box.left + box.width / 2), y = Math.round(box.top + box.height / 2);
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+    out.push([text, x, y]);
+  }
+  return out;
+})()"""
 
 # The victims browse the way most people still do: third-party cookies allowed. Without this a
 # Chromium build may block them, and attacks that need a cookie on a cross-site subrequest
@@ -238,6 +369,15 @@ def play(job, chrome):
                 browser.type(str(args[0]), str(args[1]))
             elif action == "eval":
                 browser.evaluate(str(args[0]))
+            elif action == "press":
+                browser.press(str(args[0]), float(args[1]) if len(args) > 1 else 1.0)
+            elif action == "point":
+                browser.point(float(args[0]), float(args[1]))
+            elif action == "dblpress":
+                browser.dblpress(str(args[0]))
+            elif action == "stay":
+                if not str(browser.evaluate("location.href") or "").startswith(str(args[0])):
+                    return "left"
         return "done"
     finally:
         browser.close()

@@ -376,6 +376,21 @@ services:
     networks: [host-header]
     depends_on: [hub]
 
+  clickjacking:
+    build:
+      context: .
+      dockerfile: labs/clickjacking/Dockerfile
+    image: websec-labs/clickjacking
+    init: true
+    ports:
+      - "127.0.0.1:8480:8480"
+      - "127.0.0.1:8481:8481"
+      - "127.0.0.1:8482:8482"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [clickjacking]
+    depends_on: [hub]
+
 # One small network per lab, so that the labs do not see each other. (Docker keeps bridge
 # networks apart. A few engines route between them anyway; nothing here depends on it.)
 # The subnets are fixed and tiny, a /28 each out of 10.213.208.0/21: left to itself Docker
@@ -405,6 +420,7 @@ networks:
   graphql: { ipam: { config: [{ subnet: 10.213.209.64/28 }] } }
   oauth: { ipam: { config: [{ subnet: 10.213.209.80/28 }] } }
   host-header: { ipam: { config: [{ subnet: 10.213.209.96/28 }] } }
+  clickjacking: { ipam: { config: [{ subnet: 10.213.209.112/28 }] } }
 
 volumes:
   registry:

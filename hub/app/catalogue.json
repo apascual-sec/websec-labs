@@ -4,7 +4,6 @@
     "WebSockets",
     "Prototype pollution",
     "HTTP request smuggling",
-    "Web cache poisoning",
-    "Clickjacking"
+    "Web cache poisoning"
   ]
 }
