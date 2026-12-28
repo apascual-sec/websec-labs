@@ -1,0 +1,186 @@
+{
+  "id": "idor",
+  "order": 70,
+  "title": "Insecure direct object references",
+  "flag_prefix": "idor",
+  "app": "Pawprint",
+  "app_kind": "the client portal of a veterinary clinic",
+  "summary": "Invoices, certificates, lab results, prescriptions, a small API: every record has a number, a name, a hash or a random identifier, and every page has its own idea of who may ask for it. Ten ways of reading or changing what belongs to another client.",
+  "stack": [
+    "PHP 8.3",
+    "Apache",
+    "SQLite"
+  ],
+  "compose": "idor",
+  "services": [
+    {
+      "name": "Pawprint",
+      "url": "http://127.0.0.1:8170"
+    }
+  ],
+  "brief": [
+    "Pawprint is where the clients of Harbour Lane Veterinary Clinic find their paperwork. Register, and your account comes with one of everything: a pet, an invoice, a certificate, a lab result, a prescription, a visit, a loyalty card and a billing profile.",
+    "Look at how your own things are addressed, then ask for somebody else's. Twenty-six other clients have records here, and ten of those records hold something that was never meant for you."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8170. Register as many accounts as you like: two of your own are the honest way to test this class of bug.",
+    "Flags look like FLAG{idor_xxxxxxxx} and are dealt again for every new container.",
+    "No guessing of passwords and no injection: every challenge is solved by asking for a record that is not yours, in the right way.",
+    "Each flag is reachable through one feature only. A sweep that works on invoices will not work on prescriptions.",
+    "Sweeping a few hundred numbers is part of the job here. A shell loop, ffuf or Burp Intruder will do.",
+    "Broke something? `docker compose restart idor` puts the clinic's records back and removes your accounts. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "invoice",
+      "tier": "easy",
+      "points": 100,
+      "title": "Somebody else's invoice",
+      "where": "/invoices",
+      "objective": "Odalys Brandt paid for her cat's dental work in cash, and the receipt code went on the note of her invoice. Read it.",
+      "hints": [
+        "Open your own invoice and look at the address bar. What in it says which invoice you want?",
+        "Invoices are numbered in a row. Yours is the newest, so everybody else's are below it.",
+        "Ask for every number from 1001 up to your own and look for the one made out to Odalys Brandt. A loop saves the clicking: for n in $(seq 1001 1043); do curl -s -b 'pp_session=...' http://127.0.0.1:8170/invoices/$n | grep -o 'FLAG{[^}]*}'; done"
+      ],
+      "technique": "IDOR on a sequential number in the path",
+      "ref": "#a-number"
+    },
+    {
+      "id": "certificate",
+      "tier": "easy",
+      "points": 100,
+      "title": "Travel papers",
+      "where": "/certificates",
+      "objective": "A dachshund called Ravioli was given a travel pass this year. The border control code is in the remarks of his vaccination certificate.",
+      "hints": [
+        "Download your own certificate and read its address: the file is named after the certificate number.",
+        "The number has a prefix, the year and a counter padded to four digits. Yours is the last one issued.",
+        "Ask for every counter from 0001 up to your own, keeping the prefix and the year of your certificate. seq -w pads the zeros for you: for n in $(seq -w 1 164); do curl -s -b 'pp_session=...' http://127.0.0.1:8170/certificates/PP-2026-0$n.txt | grep -B6 'Travel pass'; done"
+      ],
+      "technique": "IDOR on a predictable file name, swept in bulk",
+      "ref": "#a-name-or-a-file"
+    },
+    {
+      "id": "labresult",
+      "tier": "medium",
+      "points": 200,
+      "title": "A private reference",
+      "where": "/results",
+      "objective": "Lab results open with a long reference instead of a number, so that links can be forwarded. One result, a biopsy for a rabbit called Dumpling, includes the access code of the laboratory's own portal.",
+      "hints": [
+        "Open your own result. The address carries 32 hexadecimal characters, and the page tells you which result number you are looking at.",
+        "32 hexadecimal characters is the size of an MD5. Hash your own result number and compare it with your reference: printf %s 59 | openssl md5 -r",
+        "The reference of result N is md5(N). Compute it for every number below yours and ask for each: for n in $(seq 1 58); do curl -s -b 'pp_session=...' \"http://127.0.0.1:8170/results/view?ref=$(printf %s $n | openssl md5 -r | cut -d' ' -f1)\" | grep -o 'FLAG{[^}]*}'; done"
+      ],
+      "technique": "IDOR behind a hashed reference (MD5 of the number)",
+      "ref": "#encoded-or-hashed"
+    },
+    {
+      "id": "careplan",
+      "tier": "medium",
+      "points": 200,
+      "title": "Today's care plan",
+      "where": "/home",
+      "objective": "The dashboard shows today's care plan for the pet you have picked. Admiral, an African grey parrot staying overnight at the clinic, has a handover word for the night nurse in his.",
+      "hints": [
+        "Picking somebody else's pet through the form is refused. So where does the dashboard remember which pet you picked?",
+        "Look at your cookies: pp_pet is not random. Decode it as base64 (the %3D at the end is an = sign).",
+        "It is {\"pet\":N}. Encode the same thing with another number and send it as the cookie, for every pet number below yours: curl -s -b \"pp_session=...; pp_pet=$(printf '{\"pet\":7}' | base64)\" http://127.0.0.1:8170/home"
+      ],
+      "technique": "IDOR on a reference kept in a cookie (base64 JSON)",
+      "ref": "#not-in-the-url"
+    },
+    {
+      "id": "print",
+      "tier": "medium",
+      "points": 200,
+      "title": "For the pharmacy",
+      "where": "/prescriptions",
+      "objective": "Prescriptions are locked properly: open somebody else's and you are refused. One of them is for a controlled painkiller, and its slip carries the collection code the pharmacy asks for. Get the code.",
+      "hints": [
+        "Ask for a few numbers below your own prescription. A 403 and a 404 are not the same answer: one of them tells you the prescription exists.",
+        "A record is not one page. What else can you do with your own prescription from its page?",
+        "The print view is a different address with its own code behind it, and nobody repeated the check there: /prescriptions/N/print for every N that answered 403."
+      ],
+      "technique": "Same object, another action: the check is missing on the print view",
+      "ref": "#another-action"
+    },
+    {
+      "id": "sitter",
+      "tier": "medium",
+      "points": 200,
+      "title": "The kennel door",
+      "where": "/pets",
+      "objective": "Noodle the greyhound boards in kennel 4 every August, and the door code is in his file. Only the owner of a pet and its sitters can open a file. You are neither. Yet.",
+      "hints": [
+        "Pet files are numbered too, and other people's answer 403. Reading is locked. Look at what your own pet's page lets you change.",
+        "Add a sitter to your own pet with your proxy open, or read the form: which address does it post to, and what in that address says whose pet it is?",
+        "The form is only shown to the owner, but the address behind it takes any pet number: curl -s -b 'pp_session=...' -d 'username=YOU' http://127.0.0.1:8170/pets/N/sitters, then open /pets/N. Noodle is one of the pets numbered below yours."
+      ],
+      "technique": "IDOR on a write: adding yourself to somebody else's object",
+      "ref": "#writing"
+    },
+    {
+      "id": "statement",
+      "tier": "hard",
+      "points": 300,
+      "title": "Past the gateway",
+      "where": "/statement",
+      "objective": "The statement page asks the API for /api/v2/statement?client=N, and a gateway refuses any N that is not your own client number. Henrietta Solberg pays by direct debit, and the mandate reference is in the memo of her statement.",
+      "hints": [
+        "Change the number and you get the gateway's refusal, not the statement service's. Two programs read this request, one after the other.",
+        "What happens when a parameter comes twice? Each of the two decides for itself which one counts.",
+        "The gateway reads the first client, the service behind it reads the last: /api/v2/statement?client=YOURS&client=THEIRS. Henrietta is one of the twenty-six clients below you."
+      ],
+      "technique": "HTTP parameter pollution: the check and the lookup read different copies",
+      "ref": "#two-identifiers"
+    },
+    {
+      "id": "visit",
+      "tier": "hard",
+      "points": 300,
+      "title": "Visit notes",
+      "where": "/visits",
+      "objective": "Visit notes come from /api/v2/visits/N and other people's are refused, however you write the number. Or almost. One visit, a second opinion, has the PIN of a vet's private line in its notes.",
+      "hints": [
+        "Somebody else's visit answers 403 and a number that does not exist answers 404. Now try things that are not quite numbers: 210abc, 210x, 0210, 210.0",
+        "Some spellings are still refused and one kind answers with the notes. The code asks two questions, who owns this and what is in it, and it does not ask them the same way.",
+        "The owner is looked up by the text you sent, and a text that matches no visit has no owner to protect. The notes are then fetched by its number, and 210x read as a number is 210. Ask for /api/v2/visits/Nx for every N from 201 up to your own visit."
+      ],
+      "technique": "The same number, written another way: a check that fails open",
+      "ref": "#written-another-way"
+    },
+    {
+      "id": "card",
+      "tier": "hard",
+      "points": 300,
+      "title": "Pet of the month",
+      "where": "/card",
+      "objective": "Loyalty cards are addressed by a random identifier that nobody could guess, so the card API does not ask who you are. This month's winner has a hamper waiting at the desk, and the pickup code is on the owner's card.",
+      "hints": [
+        "Your own card page asks the API for /api/v2/cards/ followed by a version 4 UUID. Sweeping is out of the question: there are 2^122 of them.",
+        "An identifier that cannot be guessed can still be read. Where else does the site talk about the winner?",
+        "The front page draws the pet of the month from /api/v2/spotlight, and that answer says more than the page shows. Take the owner's card from it and ask the card API."
+      ],
+      "technique": "An unguessable identifier that leaks somewhere else",
+      "ref": "#unguessable"
+    },
+    {
+      "id": "billing",
+      "tier": "final",
+      "points": 500,
+      "title": "Bill to",
+      "where": "/billing",
+      "objective": "Harbour Lane Dog Shelter is the clinic's biggest account, and its purchase-order code prints on its invoices. Billing profiles are locked: no page will show you one that is not yours. Get the shelter's code anyway.",
+      "hints": [
+        "Reading a profile that is not yours is refused, and the refusal tells existing profiles from missing ones. So you know which numbers are real. What does the billing page let you write?",
+        "'Use this one' sends a profile number in a hidden field. Nothing says the number has to be one of yours. But after sending somebody else's, the billing page still shows you nothing new.",
+        "You stored their number in your own account. Now find the page that follows it: the print view of your own invoice is made out to whatever profile your account points at. Try every profile that exists until the invoice is billed to the shelter."
+      ],
+      "technique": "Second-order IDOR: store their reference in your record, read it on another page",
+      "ref": "#second-order"
+    }
+  ]
+}
