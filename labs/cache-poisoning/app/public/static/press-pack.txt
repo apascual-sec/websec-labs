@@ -1,0 +1,4 @@
+Late Edition, the weekly of Tidewick and Ossendale. Founded 1887.
+Printed on Wednesday night, on the doormat by Thursday breakfast.
+Advertising: the office on Quay Street, before Tuesday noon.
+The masthead is at /static/masthead.svg. Use it as it is, please.

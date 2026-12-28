@@ -1,7 +1,6 @@
 {
   "classic": [],
   "planned": [
-    "HTTP request smuggling",
-    "Web cache poisoning"
+    "HTTP request smuggling"
   ]
 }
