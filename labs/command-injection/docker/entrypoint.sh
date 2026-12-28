@@ -1,59 +1,65 @@
 #!/bin/bash
-set -e
+# Nightshift start-up: deal the flags, give every tool its folder and its key, start the tools.
+set -euo pipefail
 
-# ---- flags -----------------------------------------------------------------
-# Flags are random per container: generated on the first start and kept across
-# restarts (docker compose down + up gives you a fresh set). Pin any of them with
-# F_<SLUG> in docker-compose.yml. Plain values only go where a lab hands them out;
-# the submit form just gets their SHA-256 (/var/lib/websec/hashes.json).
-FLAG_PREFIX=cmdi
-FLAG_SLUGS="inband blindtime redirect oob bypasswords bypasschars arginject disablefunc capstone commix"
-STATE=/var/lib/websec
-SEED="$STATE/.seed"                       # root-only copy of the plain values
-mkdir -p /flags "$STATE/flags" "$SEED"
-chmod 755 /flags "$STATE" "$STATE/flags"
-chmod 700 "$SEED"
-declare -A FLAG
-hashes=""
-for slug in $FLAG_SLUGS; do
-    var="F_${slug^^}"
-    val="${!var:-}"
-    [ -n "$val" ] || val="$(cat "$SEED/$slug" 2>/dev/null || true)"
-    [ -n "$val" ] || val="FLAG{${FLAG_PREFIX}_$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')}"
-    printf '%s' "$val" > "$SEED/$slug"
-    chmod 600 "$SEED/$slug"
-    FLAG[$slug]="$val"
-    hashes+="${hashes:+,}\"$slug\":\"$(printf '%s' "$val" | sha256sum | cut -d' ' -f1)\""
-    unset "$var"                          # keep plain flags out of Apache's environment
+. /opt/websec/lab-init.sh
+. /opt/websec/client-init.sh
+
+TOOLS=(check quoted validated blind report webhook words chars backup hidden label)
+websec_flags command-injection app cmdi "${TOOLS[@]}"
+client_setup command-injection Nightshift 8240 8241
+
+# One folder, one key and one process per tool, each under its own account: a tool that is
+# talked into running a command can read its own key and nobody else's.
+install -d -m 0755 /srv/nightshift
+port=8242
+for tool in "${TOOLS[@]}"; do
+    user="ns_$tool"
+    home="/srv/nightshift/$tool"
+    rm -rf "$home"
+    install -d -o "$user" -g "$user" -m 0755 "$home"
+    printf '%s\n' "${FLAG[$tool]}" > "$home/secret.txt"
+    chmod 0600 "$home/secret.txt"
+
+    case "$tool" in
+        quoted)
+            printf '%s\n' \
+                '203.0.113.9 - - [27/Dec/2026:22:14:03 +0000] "GET /checkout HTTP/1.1" 200 5120' \
+                '198.51.100.24 - - [27/Dec/2026:22:14:09 +0000] "POST /checkout/pay HTTP/1.1" 302 0' \
+                '203.0.113.9 - - [27/Dec/2026:22:15:41 +0000] "GET /basket HTTP/1.1" 200 2210' \
+                '192.0.2.77 - - [27/Dec/2026:23:02:17 +0000] "GET /wp-login.php HTTP/1.1" 404 153' \
+                '198.51.100.24 - - [27/Dec/2026:23:40:55 +0000] "GET /checkout/thanks HTTP/1.1" 200 1877' > "$home/access.log" ;;
+        report) install -d -m 0755 "$home/reports" ;;
+        label)
+            # The print log stays in the tool's own folder. Only shared/ is served by the website.
+            install -d -m 0755 "$home/shared"
+            : > "$home/printed.log"
+            printf 'rack-<number>/<device>-<letter>\n' > "$home/shared/naming.txt" ;;
+        words)
+            install -d -m 0755 "$home/pages"
+            printf 'When the pager goes, acknowledge within five minutes.\nThen read the alert twice before touching anything.\n' > "$home/pages/oncall.md"
+            printf 'If it is still broken after thirty minutes, wake the next person on the list.\n' > "$home/pages/escalation.md" ;;
+        chars)
+            install -d -m 0755 "$home/data/exports" "$home/data/uploads"
+            head -c 40000 /dev/zero > "$home/data/exports/december.csv"
+            head -c 9000 /dev/zero > "$home/data/uploads/logo.png" ;;
+        backup)
+            install -d -m 0755 "$home/data/notes" "$home/data/invoices"
+            printf 'Rotate the staging certificate before the 14th.\n' > "$home/data/notes/todo.txt"
+            printf 'INV-2026-118;420.00\n' > "$home/data/invoices/december.csv" ;;
+    esac
+    chown -R "$user:$user" "$home"
+
+    (
+        cd "$home"
+        while true; do
+            runuser -u "$user" -- env TOOL="$tool" php -S "127.0.0.1:$port" /opt/lab/services/tool.php \
+                >> "/var/log/nightshift-$tool.log" 2>&1 || true
+            sleep 1
+        done
+    ) &
+    port=$((port + 1))
 done
-printf '{%s}\n' "$hashes" > "$STATE/hashes.json"
-chmod 644 "$STATE/hashes.json"
 
-# A flag the player has to read from disk (code execution / file read).
-file_flag ()     { printf '%s\n' "${FLAG[$1]}" > "/flags/$1.flag";       chmod 644 "/flags/$1.flag"; }
-# A flag the lab's own endpoint prints once it's reached the right way.
-endpoint_flag () { printf '%s\n' "${FLAG[$1]}" > "$STATE/flags/$1.flag"; chmod 644 "$STATE/flags/$1.flag"; }
-
-for slug in $FLAG_SLUGS; do file_flag "$slug"; done
-
-# SysPanel (disable_functions lab): its flag must NOT be readable by the PHP user.
-# Only the setuid helper /usr/local/bin/flagd (root) can read it — so the player is
-# forced to run a command, not just file_get_contents() it.
-chown root:root /flags/disablefunc.flag
-chmod 600 /flags/disablefunc.flag
-if [ -f /usr/local/bin/flagd ]; then
-    chown root:root /usr/local/bin/flagd
-    chmod 4711 /usr/local/bin/flagd      # setuid, execute-only for others
-fi
-
-# ---- writable / served areas ------------------------------------------------
-# ReportGen writes output here; HookTest's collector logs here; BackupTool drops
-# archives + checkpoint output here. All must be writable by www-data and served.
-for d in redirect oob arginject; do
-    mkdir -p "/var/www/html/u_${d}/store"
-done
-chown -R www-data:www-data /var/www/html/u_redirect/store \
-                           /var/www/html/u_oob/store \
-                           /var/www/html/u_arginject/store
-
+echo "[command-injection] Nightshift on $APP_URL, exploit server on $EXPLOIT_URL"
 exec apache2-foreground

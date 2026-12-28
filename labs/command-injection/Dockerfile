@@ -1,40 +1,27 @@
-# Pinned to Debian trixie (what the labs were built and tested on) so a future
-# default-OS bump of the php image cannot silently break the build.
-FROM php:8.2-apache-trixie
+# Nightshift: an on-call toolbox whose eleven tools each build a command line out of what the
+# operator typed, and a server for the attacker. Build from the repository root:
+#     docker compose build command-injection
+FROM php:8.3-apache-trixie
 
-# Runtime tools the labs shell out to: ping/sleep (time-based), curl + dnsutils
-# (out-of-band callbacks), tar (argument-injection lab).
+# Everything the tools run (curl, getent, grep, tar, du, wc) is already in the base image.
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-        ca-certificates curl iputils-ping dnsutils tar; \
-    a2enmod rewrite; \
-    # Tiny setuid helper for the SysPanel (disable_functions) lab: it prints that
-    # lab's flag only when executed, and is execute-only so it can't be read as a file.
-    apt-get install -y --no-install-recommends gcc libc6-dev; \
-    printf '%s\n' \
-      '#include <stdio.h>' \
-      '#include <unistd.h>' \
-      'int main(void){ setuid(0); FILE*f=fopen("/flags/disablefunc.flag","r"); if(!f){return 1;}' \
-      '  char b[256]; size_t n; while((n=fread(b,1,sizeof b,f))>0){fwrite(b,1,n,stdout);} fclose(f); return 0; }' \
-      > /tmp/flagd.c; \
-    gcc -O2 -o /usr/local/bin/flagd /tmp/flagd.c; \
-    rm -f /tmp/flagd.c; \
-    apt-get purge -y gcc libc6-dev; apt-get autoremove -y; \
-    rm -rf /var/lib/apt/lists/*
+    for tool in check quoted validated blind report webhook words chars backup hidden label; do \
+        useradd --system --no-create-home --shell /usr/sbin/nologin "ns_$tool"; \
+    done; \
+    command -v curl getent grep tar du wc timeout base64
 
-COPY docker/php.ini        /usr/local/etc/php/conf.d/zz-lab.ini
-COPY docker/app.conf       /etc/apache2/conf-enabled/zz-lab.conf
-COPY docker/entrypoint.sh  /usr/local/bin/entrypoint.sh
-COPY src/                  /var/www/html/
-COPY reference/            /var/www/html/reference/
+COPY kit/lab-init.sh kit/client-init.sh /opt/websec/
+COPY kit/victim/queue.php /opt/websec/victim/queue.php
+COPY kit/exploit-server/ /srv/exploit/
+COPY labs/command-injection/docker/ /opt/lab/docker/
+COPY labs/command-injection/services/ /opt/lab/services/
+COPY labs/command-injection/app/ /srv/app/
 
 RUN set -eux; \
-    chmod +x /usr/local/bin/entrypoint.sh; \
-    chown -R www-data:www-data /var/www/html; \
-    # Serve on 8082 so the player-facing URL (and the OOB target) match inside and out.
-    sed -i 's/^Listen 80$/Listen 8082/' /etc/apache2/ports.conf; \
-    sed -i 's/:80>/:8082>/' /etc/apache2/sites-available/000-default.conf
+    cp /opt/lab/docker/php.ini /usr/local/etc/php/conf.d/zz-lab.ini; \
+    chmod +x /opt/lab/docker/entrypoint.sh; \
+    chown -R root:root /srv /opt/lab /opt/websec; \
+    chmod -R a+rX /srv /opt/lab /opt/websec
 
-EXPOSE 8082
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+EXPOSE 8240 8241
+ENTRYPOINT ["/opt/lab/docker/entrypoint.sh"]

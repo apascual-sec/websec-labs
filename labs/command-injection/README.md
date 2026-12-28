@@ -1,57 +1,69 @@
-# Command Injection — shellbox
+# Command injection · Nightshift
 
-A CTF-style range of **10 intentionally vulnerable** apps, each built around one
-command-injection technique. Find the sink, pick the channel that gets the output back,
-beat the filter, and read the lab's flag.
+Nightshift is the toolbox of a platform team's on-call engineer: eleven small tools that check
+a site, search a log, look up an address or back up a folder. Each one does its job by running
+one command on the server, with what you typed somewhere in that command.
 
-> Intentionally vulnerable. Run it **on loopback only** — never expose it to a network.
+| | |
+|---|---|
+| App | http://127.0.0.1:8240 |
+| Exploit server | http://localhost:8241 |
+| Stack | PHP 8.3, Apache, `/bin/sh` (dash), curl, tar, grep |
+| Flags | `FLAG{cmdi_xxxxxxxx}`, eleven of them |
 
-## Run
+## Start it
+
+From the repository root:
 
 ```bash
-docker compose up --build
-# open http://127.0.0.1:8082
+docker compose up -d --build hub command-injection
 ```
 
-Backend: PHP 8.2 + Apache (mod_php). Flags live in `/flags/<lab>.flag` (outside the web
-root) — you need command execution to read them. Flags are random for every new container (`docker compose down` + `up` gives you a fresh set)
-and stay the same across restarts. To pin one, set `F_<SLUG>` in `docker-compose.yml`.
+Then open the hub at http://127.0.0.1:8000 and pick **Command injection**.
 
-## Labs
+## How it is played
 
-| # | App | Slug | Technique | Diff |
-|---|-----|------|-----------|------|
-| 1 | NetPing | `inband` | In-band OS command injection, output reflected | ● |
-| 2 | DomainCheck | `blindtime` | Blind — time-based (conditional `sleep`) | ●● |
-| 3 | ReportGen | `redirect` | Blind — redirect output to a web-served file | ●● |
-| 4 | HookTest | `oob` | Blind — out-of-band exfil to a built-in collector | ●●● |
-| 5 | WordCount | `bypasswords` | Filter bypass — spaces + blacklisted words | ●● |
-| 6 | StatusBot | `bypasschars` | Filter bypass — `;` `\|` `&` blocked, newline passes | ●● |
-| 7 | BackupTool | `arginject` | Argument injection (no shell) via `tar` | ●●● |
-| 8 | SysPanel | `disablefunc` | PHP code exec + `disable_functions` bypass | ●●● |
-| 9 | OpsConsole | `capstone` | Find the hidden param, bypass its filter (chained) | ●●● |
-| 10 | ServerTools | `commix` | Textbook injection point — solve with commix | ●● |
+Every tool runs in its own folder, under its own account, with a key in `secret.txt`. Make each
+tool run a command of yours and read its key.
 
-Submit a flag on any page (or on the landing page) to mark it solved; progress is kept in
-a cookie.
+- **A relative path is enough.** The key is in the folder the tool runs in: `cat secret.txt`.
+- **It is dash, not bash.** `/bin/sh` here has no brace expansion, no `$'...'` and no `<<<`.
+- **Some tools show nothing.** Four of them never print what your command says: the answer has
+  to come out through a yes or no, a file, or a request to the exploit server.
+- **Everything is scriptable.** `curl -s http://127.0.0.1:8240/api/TOOL --data-urlencode 'field=value'`
+  answers in JSON. The page of each tool shows its own command.
 
-## Structure
+## Challenges
 
-```
-src/
-  lib.php          shared chrome + state (FLAGS, LABS, helpers)
-  style.css        shared design system (per-lab accent via doc_open)
-  index.php        landing + progress ring
-  submit.php       flag → cookie
-  u_<slug>/        one folder per lab (+ store/, log.php where needed)
-docker/
-  Dockerfile-side config: php.ini, app.conf, entrypoint.sh
-reference/         the Command Injection notes (payload-first)
-```
+| # | Tier | Tool | Points |
+|---|------|------|:------:|
+| 1 | Easy | Is it up? | 100 |
+| 2 | Easy | Search the access log | 100 |
+| 3 | Medium | Reverse lookup | 200 |
+| 4 | Medium | Does it resolve? | 200 |
+| 5 | Medium | Weekly report | 200 |
+| 6 | Hard | Test a webhook | 300 |
+| 7 | Medium | Word count | 200 |
+| 8 | Medium | Disk usage | 200 |
+| 9 | Hard | Back up folders | 300 |
+| 10 | Hard | Restart a service | 300 |
+| 11 | Final | Label printer | 500 |
 
-`php.ini` disables the OS-command functions **range-wide** (`system`, `exec`, `shell_exec`,
-`passthru`, `popen`, …) — read at engine startup, so it's actually enforced. `proc_open` is
-deliberately left enabled: every lab shells out through it (`run_sh()` in `lib.php`), so the
-injections still work, while SysPanel forces you to notice that the obvious functions are gone.
-`entrypoint.sh` seeds the flags and sets up the setuid `flagd` helper so the disable_functions
-lab can't be shortcut with `file_get_contents()`. See `SOLUTIONS.md` for the intended path.
+The technique behind each one is in the hub once you solve it, and in [`SOLUTIONS.md`](SOLUTIONS.md)
+if you get stuck.
+
+## How it is built
+
+- The website (`app/`) never runs a command. It passes what you typed to the service of the
+  tool: eleven copies of `services/tool.php`, each one a separate process with its own system
+  user (`ns_check`, `ns_quoted`, ...), its own folder under `/srv/nightshift/` and its own key,
+  readable by that user only. A shell in one tool cannot read the key of another.
+- `services/tool.php` has every tool's command line: each flaw is a line or two. Ten tools go
+  through `/bin/sh`; the backup tool starts `tar` directly, with no shell at all.
+- A tool that stops answering is started again by the entrypoint within a second.
+- The exploit server is the shared one from `kit/`: it logs every request it receives, which
+  is all the webhook challenge needs.
+- `tests/solve.py` solves all eleven and checks that a command run by one tool reads its own
+  key and no other.
+
+This lab replaces the command injection module of the first version of the project.
