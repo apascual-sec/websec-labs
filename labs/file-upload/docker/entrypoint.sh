@@ -1,52 +1,65 @@
 #!/bin/bash
-set -e
+# Stopbath start-up: deal the flags, give every tray its folder, its account and its key, put
+# the web server in front of the eleven tray programs and start everything.
+set -euo pipefail
 
-# ---- flags -----------------------------------------------------------------
-# Flags are random per container: generated on the first start and kept across
-# restarts (docker compose down + up gives you a fresh set). Pin any of them with
-# F_<SLUG> in docker-compose.yml. Plain values only go where a lab hands them out;
-# the submit form just gets their SHA-256 (/var/lib/websec/hashes.json).
-FLAG_PREFIX=upload
-FLAG_SLUGS="clientside contenttype extension magic traversal htaccess ssrfpdf svgxxe race zipslip putdav"
-STATE=/var/lib/websec
-SEED="$STATE/.seed"                       # root-only copy of the plain values
-mkdir -p /flags "$STATE/flags" "$SEED"
-chmod 755 /flags "$STATE" "$STATE/flags"
-chmod 700 "$SEED"
-declare -A FLAG
-hashes=""
-for slug in $FLAG_SLUGS; do
-    var="F_${slug^^}"
-    val="${!var:-}"
-    [ -n "$val" ] || val="$(cat "$SEED/$slug" 2>/dev/null || true)"
-    [ -n "$val" ] || val="FLAG{${FLAG_PREFIX}_$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')}"
-    printf '%s' "$val" > "$SEED/$slug"
-    chmod 600 "$SEED/$slug"
-    FLAG[$slug]="$val"
-    hashes+="${hashes:+,}\"$slug\":\"$(printf '%s' "$val" | sha256sum | cut -d' ' -f1)\""
-    unset "$var"                          # keep plain flags out of Apache's environment
+. /opt/websec/lab-init.sh
+. /opt/websec/client-init.sh
+
+TRAYS=(counter proofs prints negatives scans retouch albums drying contact frames labels)
+websec_flags file-upload app upload "${TRAYS[@]}"
+
+# The web server passes each tray's address to the program of that tray.
+proxy=""
+port=8282
+for tray in "${TRAYS[@]}"; do
+    proxy+="    ProxyPass /$tray http://127.0.0.1:$port/$tray"$'\n'
+    port=$((port + 1))
 done
-printf '{%s}\n' "$hashes" > "$STATE/hashes.json"
-chmod 644 "$STATE/hashes.json"
+WEB_VHOST_EXTRA="    ProxyPreserveHost On
+    ProxyTimeout 40
+${proxy%$'\n'}"
+a2enmod -q proxy proxy_http
+web_setup file-upload Stopbath 8280
 
-# A flag the player has to read from disk (code execution / file read).
-file_flag ()     { printf '%s\n' "${FLAG[$1]}" > "/flags/$1.flag";       chmod 644 "/flags/$1.flag"; }
-# A flag the lab's own endpoint prints once it's reached the right way.
-endpoint_flag () { printf '%s\n' "${FLAG[$1]}" > "$STATE/flags/$1.flag"; chmod 644 "$STATE/flags/$1.flag"; }
+# One folder, one account, one key and one program per tray: a tray that is talked into
+# running a file can read its own key and nobody else's.
+install -d -m 0755 /srv/stopbath
+port=8282
+for tray in "${TRAYS[@]}"; do
+    user="sb_$tray"
+    home="/srv/stopbath/$tray"
+    flag="${FLAG[$tray]}"
+    rm -rf "$home"
+    install -d -m 0700 "$home" "$home/files"
+    case "$tray" in
+        frames)  printf '%s\n' "$flag" > "$home/secret.txt" ;;
+        *)       # a name nobody can guess, and the same one after a restart
+                 printf '%s\n' "$flag" > "$home/key-$(printf '%s' "$flag" | sha256sum | cut -c1-12).txt" ;;
+    esac
+    case "$tray" in
+        albums)  install -d -m 0700 "$home/files/inbox" ;;
+        contact) install -d -m 0700 "$home/files/sheets" ;;
+        labels)  install -d -m 0700 "$home/files/prints" ;;
+    esac
+    chown -R "$user:$user" "$home"
 
-for slug in clientside contenttype extension magic traversal htaccess svgxxe race zipslip putdav; do
-    file_flag "$slug"
+    workers=2
+    case "$tray" in drying) workers=4 ;; esac        # the drying line has to answer while it is busy scanning
+    (
+        cd "$home"
+        while true; do
+            runuser -u "$user" -- env TRAY="$tray" PHP_CLI_SERVER_WORKERS="$workers" \
+                php -d display_errors=0 -d log_errors=1 -d error_reporting=E_ALL -d expose_php=0 \
+                    -d max_execution_time=20 -d file_uploads=1 -d upload_max_filesize=512K -d post_max_size=1M \
+                    -d allow_url_include=0 -d register_argc_argv=0 \
+                    -S "127.0.0.1:$port" /opt/lab/services/site.php \
+                >> "/var/log/stopbath-$tray.log" 2>&1 || true
+            sleep 1
+        done
+    ) &
+    port=$((port + 1))
 done
-endpoint_flag ssrfpdf       # printed by the internal page the SSRF reaches
 
-# ---- writable upload areas --------------------------------------------------
-for d in clientside contenttype extension magic traversal htaccess ssrfpdf svgxxe race zipslip; do
-    mkdir -p "/var/www/html/u_${d}/store"
-done
-mkdir -p /var/www/html/u_zipslip/store/extract
-mkdir -p /var/www/html/u_putdav/files
-chown -R www-data:www-data /var/www/html/u_*
-# the traversal lab's theme file must be overwritable by the web user
-chmod 664 /var/www/html/u_traversal/theme/skin.php || true
-
+echo "[file-upload] Stopbath on $APP_URL"
 exec apache2-foreground

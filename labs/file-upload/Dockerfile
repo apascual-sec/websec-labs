@@ -1,33 +1,27 @@
-# Pinned to Debian trixie (what the labs were built and tested on) so a future
-# default-OS bump of the php image cannot silently break the build.
-FROM php:8.2-apache-trixie
+# Stopbath: a film lab whose eleven trays each take an upload and check it their own way.
+# Build from the repository root:
+#     docker compose build file-upload
+FROM php:8.3-apache-trixie
 
-# wkhtmltopdf (SSRF-to-PDF lab), zip ext (zip-slip lab), mod_rewrite (PUT/WebDAV lab).
-# The base image's Debian no longer ships wkhtmltopdf in apt, so install the official
-# static .deb (patched-qt build); apt resolves its runtime deps. arch-aware (amd64/arm64).
+# The web server passes each tray to its own program, so it needs its proxy modules.
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates wget libzip-dev; \
-    docker-php-ext-install zip; \
-    a2enmod rewrite; \
-    arch="$(dpkg --print-architecture)"; \
-    wget -qO /tmp/wkhtmltox.deb "https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.bookworm_${arch}.deb"; \
-    apt-get install -y --no-install-recommends /tmp/wkhtmltox.deb; \
-    rm -f /tmp/wkhtmltox.deb; \
-    rm -rf /var/lib/apt/lists/*
+    for tray in counter proofs prints negatives scans retouch albums drying contact frames labels; do \
+        useradd --system --no-create-home --shell /usr/sbin/nologin "sb_$tray"; \
+    done; \
+    a2enmod -q proxy proxy_http; \
+    php -m | grep -qi '^dom$'; php -m | grep -qi '^zlib$'; \
+    command -v runuser sha256sum sha1sum
 
-COPY docker/php.ini        /usr/local/etc/php/conf.d/zz-lab.ini
-COPY docker/app.conf       /etc/apache2/conf-enabled/zz-lab.conf
-COPY docker/entrypoint.sh  /usr/local/bin/entrypoint.sh
-COPY src/                  /var/www/html/
-COPY reference/            /var/www/html/reference/
+COPY kit/lab-init.sh kit/client-init.sh /opt/websec/
+COPY labs/file-upload/docker/ /opt/lab/docker/
+COPY labs/file-upload/services/ /opt/lab/services/
+COPY labs/file-upload/app/ /srv/app/
 
 RUN set -eux; \
-    chmod +x /usr/local/bin/entrypoint.sh; \
-    chown -R www-data:www-data /var/www/html; \
-    # Serve on 8080 so the player-facing URL (and the SSRF target) match inside and out.
-    sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf; \
-    sed -i 's/:80>/:8080>/' /etc/apache2/sites-available/000-default.conf
+    cp /opt/lab/docker/php.ini /usr/local/etc/php/conf.d/zz-lab.ini; \
+    chmod +x /opt/lab/docker/entrypoint.sh; \
+    chown -R root:root /srv /opt/lab /opt/websec; \
+    chmod -R a+rX /srv /opt/lab /opt/websec
 
-EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+EXPOSE 8280
+ENTRYPOINT ["/opt/lab/docker/entrypoint.sh"]

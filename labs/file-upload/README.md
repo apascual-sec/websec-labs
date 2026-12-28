@@ -1,72 +1,70 @@
-# File Upload — Vulnerable Range
+# File upload · Stopbath
 
-Eleven intentionally-vulnerable file-upload labs, each dressed as an ordinary web app
-(a photo gallery, a CV portal, an invoice tool…). Every one trusts the wrong thing. Work
-out what each validates, bypass it, and reach the goal — most want command execution and a
-flag file, a couple pay off without RCE.
+Stopbath is a film lab. You drop off prints, negatives, scans and frames at eleven trays, and
+each tray has its own idea of what a picture is. What a tray accepts is kept on the server and
+can be asked for again.
 
-Backend is **PHP 8.2 + Apache (mod_php)** so uploaded code actually runs, `.htaccess` takes
-effect, WebDAV `PUT` works, and the SSRF lab renders real PDFs with `wkhtmltopdf`.
+| | |
+|---|---|
+| App | http://127.0.0.1:8280 |
+| Stack | PHP 8.3, Apache, one PHP program per tray |
+| Flags | `FLAG{upload_xxxxxxxx}`, eleven of them |
 
-> Intentionally vulnerable. Run it on **loopback only** — never expose it to a network.
+## Start it
 
-## Run
+From the repository root:
 
 ```bash
-docker compose up --build
-# open http://127.0.0.1:8080
+docker compose up -d --build hub file-upload
 ```
 
-Submit flags from the landing page; progress is saved in a cookie. Flags look like
-`FLAG{upload_xxxxxxxx}` and are neutral — solving a lab never reveals its technique.
+Then open the hub at http://127.0.0.1:8000 and pick **File upload**.
 
-The RCE / file-read labs read their flag from a file under **`/flags/`** (outside the web
-root), so you genuinely need code execution or a file-read primitive.
+## How it is played
 
-Flags are random for every new container (`docker compose down` + `up` gives you a fresh set)
-and stay the same across restarts. To pin one, set `F_<SLUG>` in `docker-compose.yml`.
+- **What is kept** by a tray is under `files/` in its folder and served at
+  `/<tray>/files/<name>`. Each tray's page lists what it has on the line.
+- **What runs.** A kept file whose name ends in `.php`, `.phtml` or `.phar` is run as PHP when
+  you ask for it. Everything else is sent as it is. Three folders never run anything:
+  `files/inbox/`, `files/sheets/` and `files/prints/`.
+- **The keys.** Ten trays keep theirs in `key-….txt`, a file with a different name in every
+  container, in the tray's folder. A file that runs is run in that folder, so `ls` and
+  `cat key-*.txt` are enough. Frames keeps its key in `secret.txt`.
+- **A shell with no quotes** travels best: `<?php system($_GET[0]); ?>`, then `?0=ls`.
+- `docker compose restart file-upload` empties every tray. Flags and progress are kept.
 
-## The labs
+## Challenges
 
-| # | App | What it is | Difficulty |
-|---|-----|-----------|:---:|
-| 1 | PixelFrame | Photo gallery · avatar uploader | ● |
-| 2 | MemeForge | Meme maker · image host | ● |
-| 3 | CareerDrop | Jobs portal · CV upload | ●● |
-| 4 | SnapID | ID photo booth | ●● |
-| 5 | DriveNest | Cloud drive · file manager | ●● |
-| 6 | HostBay | Static hosting · asset upload | ●●● |
-| 7 | InvoiceForge | Billing · invoice → PDF | ●●● |
-| 8 | VectorLab | Brand kit · logo (SVG) upload | ●●● |
-| 9 | SafeVault | Document vault · AV-scanned | ●●● |
-| 10 | BulkPix | Bulk importer · zip of photos | ●●● |
-| 11 | DevShare | Dev file server · WebDAV | ●●● |
+| # | Tier | Tray | Points |
+|---|------|------|:------:|
+| 1 | Easy | Front counter | 100 |
+| 2 | Easy | Proof sheets | 100 |
+| 3 | Medium | Print orders | 200 |
+| 4 | Medium | Negatives | 200 |
+| 5 | Medium | Flatbed scans | 200 |
+| 6 | Medium | Retouching | 200 |
+| 7 | Hard | Album inbox | 300 |
+| 8 | Hard | Drying line | 300 |
+| 9 | Hard | Contact sheets | 300 |
+| 10 | Hard | Frames | 300 |
+| 11 | Final | Labels | 500 |
 
-The intended bug and a full walkthrough for each one are in **`SOLUTIONS.md`** (spoilers).
-There's a payload-first cheat sheet at **`/reference/`** in the app, too.
+The technique behind each one is in the hub once you solve it, and in [`SOLUTIONS.md`](SOLUTIONS.md)
+if you get stuck.
 
-## Layout
+## How it is built
 
-```
-file-upload/
-├── Dockerfile                 php:8.2-apache + wkhtmltopdf + zip + mod_rewrite
-├── docker-compose.yml         loopback 127.0.0.1:8080
-├── docker/
-│   ├── app.conf               per-lab Apache tweaks (.htaccess, .phtml, PUT)
-│   ├── php.ini                relaxed upload config
-│   └── entrypoint.sh          generates the flags, creates writable upload dirs
-├── reference/index.html       the payload cheat sheet (served at /reference/)
-└── src/
-    ├── index.php              landing (lab grid + progress)
-    ├── lib.php  style.css  submit.php
-    └── u_<lab>/…              one folder per lab (bespoke design + vulnerable handler)
-```
+- Apache serves the front page and passes each tray's address to the program of that tray:
+  eleven copies of `services/site.php`, each one a separate PHP process with its own system
+  user (`sb_counter`, `sb_proofs`, ...), its own folder under `/srv/stopbath/` and its own
+  key. A shell in one tray cannot read the key of another.
+- What a tray does with an upload is in `services/features/<tray>.php`: a few lines that
+  decide whether the file is welcome and where it is kept. Each flaw is a line or two.
+- `services/site.php` is also the web server of the tray's files. It applies the rule a stock
+  Debian Apache applies (`.php`, `.phtml` and `.phar` are run, the rest is sent), with the
+  three still folders as the exception. Running a file means exactly that: PHP executes it,
+  as the tray's user, in the tray's folder.
+- `tests/solve.py` solves all eleven, the race included, checks that a picture is never run
+  and that a tray does not give away another tray's key, and leaves the trays empty.
 
-## Notes
-
-- Apache listens on **8080** inside the container so the player-facing URL and the SSRF
-  target are the same address inside and out.
-- Uploaded files land in each lab's `store/` (writable by `www-data`). Directory listing
-  is off; you reach a file by its exact path.
-- The SSRF lab's internal endpoint only answers to `127.0.0.1`, so only the server-side PDF
-  renderer can read it — not you, directly.
+This lab replaces the file upload module of the first version of the project.
