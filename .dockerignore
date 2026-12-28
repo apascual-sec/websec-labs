@@ -1,0 +1,5 @@
+.git
+.dev
+docs
+**/__pycache__
+**/.DS_Store
