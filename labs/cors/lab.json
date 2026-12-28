@@ -1,0 +1,135 @@
+{
+  "id": "cors",
+  "order": 40,
+  "title": "CORS misconfiguration",
+  "flag_prefix": "cors",
+  "app": "Pigeonpost",
+  "app_kind": "a transactional email API",
+  "summary": "An API whose endpoints each answer the same question differently: which other sites may read this? Eight customers, eight keys, and a browser that tells you in its console exactly what is missing.",
+  "stack": ["PHP 8.3", "Apache", "SQLite", "headless Chromium"],
+  "compose": "cors",
+  "services": [
+    {"name": "Pigeonpost", "url": "http://127.0.0.1:8140"},
+    {"name": "Exploit server", "url": "http://localhost:8141"},
+    {"name": "Status page", "url": "http://127.0.0.1:8142"}
+  ],
+  "brief": [
+    "Pigeonpost sends the email that other people's apps need to send: receipts, password resets, reminders. Customers manage their keys in a dashboard, and the dashboard gets everything from an API that uses the browser's session cookie.",
+    "A page on another site can always make a browser send a request to that API. Whether it may read the answer is what CORS decides, and here it was decided endpoint by endpoint, over several years. Each challenge is one customer: put a page on the exploit server, send them to it and have their own browser fetch what you cannot."
+  ],
+  "rules": [
+    "In scope: 127.0.0.1:8140 (dashboard and API) and 127.0.0.1:8142 (status page). The exploit server on localhost:8141 is your own machine.",
+    "Flags look like FLAG{cors_xxxxxxxx} and are dealt again for every new container.",
+    "The customers are real browsers inside the lab (Chromium, third-party cookies allowed). They open your page, wait a few seconds and leave.",
+    "Start every endpoint with curl and an Origin header of your own: the response headers are the whole policy.",
+    "The exploit server answers on localhost and on any name ending in .localhost, never on 127.0.0.1.",
+    "Broke something? `docker compose restart cors` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "reflect", "tier": "easy", "points": 100,
+      "title": "Account API",
+      "where": "/api/v1/account",
+      "objective": "Maya runs a bakery and sends her order confirmations with Pigeonpost. Get her API key.",
+      "hints": [
+        "Ask for the endpoint with curl and add a header: Origin: https://example.com. Compare the response headers with and without it.",
+        "The server sends your Origin back in Access-Control-Allow-Origin, together with Access-Control-Allow-Credentials: true. That lets a script on any site read the answer, cookies included.",
+        "A page on the exploit server fetches the endpoint with credentials: 'include' and posts the text it gets to the exploit server."
+      ],
+      "technique": "Reflected Origin with credentials",
+      "ref": "#reflected-origin"
+    },
+    {
+      "id": "jsonp", "tier": "easy", "points": 100,
+      "title": "Usage counter",
+      "where": "/api/v1/usage",
+      "objective": "Otto still has the old usage counter on his shop. Get his sending key.",
+      "hints": [
+        "This endpoint sends no CORS headers whatever Origin you try, so fetch cannot read it from another site. The API reference mentions one more way to ask for it.",
+        "With ?callback=name the answer is no longer data: it is a line of JavaScript that calls a function.",
+        "A script tag may point at any site. Define the function on your page, then load the endpoint as a script."
+      ],
+      "technique": "JSONP: reading without CORS",
+      "ref": "#jsonp"
+    },
+    {
+      "id": "null", "tier": "medium", "points": 200,
+      "title": "Billing",
+      "where": "/api/v1/billing",
+      "objective": "Jules does her billing from the desktop app. Get her invoice token.",
+      "hints": [
+        "Billing ignores the origins you invent. Try the values that are not addresses: the Origin header has one special value for pages that have no origin to speak of.",
+        "Origin: null is on the allowlist. Browsers send it from documents with an opaque origin, such as a frame with the sandbox attribute.",
+        "Put the fetch inside an iframe with sandbox=\"allow-scripts\" and the code in srcdoc. Its requests go out with Origin: null, and with Jules's cookie."
+      ],
+      "technique": "Trusted null origin",
+      "ref": "#null-origin"
+    },
+    {
+      "id": "prefix", "tier": "medium", "points": 200,
+      "title": "Domains (API v2)",
+      "where": "/api/v2/domains",
+      "objective": "Priya moved to API v2. Get the domain key of her sending domain.",
+      "hints": [
+        "v2 refuses most origins and accepts some. Send it variations of the site's own address and find the rule: exact match, or something looser?",
+        "It accepts any origin that begins with http://127.0.0.1. An address can begin that way and still be a different host.",
+        "The exploit server answers on every name ending in .localhost. Have your page move itself to a host name that starts with 127.0.0.1 and fetch from there."
+      ],
+      "technique": "Origin validated by prefix",
+      "ref": "#bad-matching"
+    },
+    {
+      "id": "internal", "tier": "medium", "points": 200,
+      "title": "Delivery agent",
+      "where": "/docs",
+      "objective": "Hugo is a delivery operator. The agent on his workstation holds the password of the mail relay: get it.",
+      "hints": [
+        "The API reference says where the agent listens and why it has no login. You cannot reach that address. Think about who can.",
+        "The agent sends Access-Control-Allow-Origin: *. That only works without cookies, and the agent does not use any: being on the right machine is the whole authentication.",
+        "A page opened in Hugo's browser can fetch the agent and post you the answer. Start with its front page to learn what it offers."
+      ],
+      "technique": "Wildcard origin on an internal service",
+      "ref": "#wildcard"
+    },
+    {
+      "id": "team", "tier": "hard", "points": 300,
+      "title": "Team members",
+      "where": "/team",
+      "objective": "Every team shares a webhook signing secret. Bea owns the Kestrel Books team: get its secret.",
+      "hints": [
+        "You cannot read the secret through the API, only on the team page of somebody who belongs to the team. The API can add members.",
+        "Adding a member is a PUT with a JSON body. A form cannot send that and a script needs the server's permission first: send the preflight yourself (OPTIONS, with Access-Control-Request-Method and Access-Control-Request-Headers) and read the answer.",
+        "The preflight allows everything to everybody. Have Bea's browser send the PUT with credentials and your name in it, then open your own team page."
+      ],
+      "technique": "Cross-origin write allowed by the preflight",
+      "ref": "#writing"
+    },
+    {
+      "id": "export", "tier": "hard", "points": 300,
+      "title": "Subscriber export",
+      "where": "/settings",
+      "objective": "Ilse exports her subscribers every week. The file starts with her export key: get it.",
+      "hints": [
+        "The export is a POST with an anti-CSRF token, and the token is tied to the session. Forging the form blind is not going to work. Check which pages of the dashboard other sites may read.",
+        "The settings pages reflect the Origin, with credentials. The token is in the HTML of the settings page.",
+        "Read the page, take the token out of it, send the POST with credentials and read the file that comes back. All from Ilse's browser."
+      ],
+      "technique": "Reading the CSRF token through CORS, then acting",
+      "ref": "#read-then-act"
+    },
+    {
+      "id": "status", "tier": "final", "points": 500,
+      "title": "Admin API",
+      "where": "/api/v1/admin/master",
+      "objective": "Wim is a Pigeonpost admin. The admin API returns the master key, and it only trusts Pigeonpost's own services: get the key.",
+      "hints": [
+        "Find the rule first: which origins does the admin API accept? The exploit server is not one of them under any of its names, and it does not answer on 127.0.0.1.",
+        "It trusts every Pigeonpost service on the neighbouring ports. You do not control any of them. Look at them closely anyway: a script that runs on one of them is, for the API, part of the family.",
+        "The status page prints the incident named in its address without encoding it. Send Wim to a status page address that carries your script, and let that script call the admin API with credentials."
+      ],
+      "technique": "Trusted origin with an XSS",
+      "ref": "#trusted-origin-with-a-bug"
+    }
+  ]
+}
