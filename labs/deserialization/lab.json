@@ -1,0 +1,187 @@
+{
+  "id": "deserialization",
+  "order": 170,
+  "title": "Insecure deserialization",
+  "flag_prefix": "deser",
+  "app": "The Cloakroom",
+  "app_kind": "a theatre cloakroom that runs on tickets",
+  "summary": "Ten hooks that each rebuild a PHP object from the ticket you hand in. Changing the data, changing its type, a reference, three magic methods, a chain across two classes, a signature with the sample key, and a filter that runs after the lengths were written: first to flip a flag, then to smuggle an object into a ticket the hook signs for you.",
+  "stack": [
+    "PHP 8.3",
+    "Apache",
+    "one PHP program per hook"
+  ],
+  "compose": "deserialization",
+  "services": [
+    {
+      "name": "The Cloakroom",
+      "url": "http://127.0.0.1:8320"
+    }
+  ],
+  "brief": [
+    "The Cloakroom gives you a ticket for your coat. The attendant remembers nothing: everything she knows is written on the ticket, as a PHP object passed through serialize() and base64. When you hand a ticket in, the hook calls unserialize() and gets back exactly what the ticket describes.",
+    "Each hook shows you a fresh ticket and the code that reads it, whole. Write the ticket that makes that code do what its author did not have in mind."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8320. /about explains how to read a ticket.",
+    "Flags look like FLAG{deser_xxxxxxxx} and are dealt again for every new container.",
+    "Every hook shows its own code, and that is all the code it has: a hook knows its own classes and no others.",
+    "Tickets are handed in at /<hook>?ticket=… as base64. Lengths in a serialized string are counted in bytes and have to be exact.",
+    "Five hooks hand their key over, or keep it in secret.txt. The other five keep it in a file whose name you cannot guess, key-….txt, in the hook's folder: you have to run a command there (`ls`, `cat key-*.txt`).",
+    "You are meant to run commands in those five. Each hook has its own account: a shell in one does not read the key of another.",
+    "`docker compose restart deserialization` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "tamper",
+      "tier": "easy",
+      "points": 100,
+      "title": "The VIP rail",
+      "where": "/tamper",
+      "objective": "The ticket says who you are, what you left and whether you are a VIP. VIPs get the key of the lounge. Become one.",
+      "hints": [
+        "Take the base64 off the ticket: echo TICKET | base64 --decode. Read it next to the class in the hook's code.",
+        "s:3:\"vip\";b:0; is the property vip, a boolean, false. The ticket is yours to rewrite.",
+        "Change b:0 to b:1, put the base64 back and hand it in: /tamper?ticket=…"
+      ],
+      "technique": "Changing the data of a serialized object",
+      "ref": "#reading-and-changing"
+    },
+    {
+      "id": "types",
+      "tier": "easy",
+      "points": 100,
+      "title": "The deposit box",
+      "where": "/types",
+      "objective": "The box opens if the PIN on the ticket is the PIN of the box: six digits you have no way of knowing. Open the box.",
+      "hints": [
+        "Look at how the two PINs are compared in the code: with ==, not ===.",
+        "With == PHP converts one side to the type of the other, and the ticket decides the type of what it carries. It does not have to carry a string.",
+        "A boolean true equals any text that is not empty: s:3:\"pin\";b:1;"
+      ],
+      "technique": "Type juggling: the ticket chooses the type",
+      "ref": "#reading-and-changing"
+    },
+    {
+      "id": "reference",
+      "tier": "medium",
+      "points": 200,
+      "title": "Two halves",
+      "where": "/reference",
+      "objective": "After reading the ticket the attendant writes a fresh random number on the counterfoil, and your stub has to carry the same number. You cannot know it in advance. Make the halves match.",
+      "hints": [
+        "The comparison is strict and the number is random, so there is nothing to guess. But the number is written into the same object your ticket describes.",
+        "The format has a way of saying \"this value is the same thing as that one\": R:n, a reference to the n-th value written so far (the object itself is number 1).",
+        "O:6:\"Ticket\":3:{s:5:\"owner\";s:1:\"x\";s:4:\"stub\";N;s:11:\"counterfoil\";R:3;}"
+      ],
+      "technique": "A reference between two properties",
+      "ref": "#reading-and-changing"
+    },
+    {
+      "id": "tostring",
+      "tier": "medium",
+      "points": 200,
+      "title": "The label printer",
+      "where": "/tostring",
+      "objective": "This hook has a second class, Label, that turns itself into text by reading a file. Read secret.txt, in the hook's folder.",
+      "hints": [
+        "A property does not have to be a string or a number. It can be another object, of any class the hook knows.",
+        "The hook prints the owner of the ticket. To print an object PHP calls its __toString(), and a Label's __toString() returns the content of its template.",
+        "O:6:\"Ticket\":2:{s:5:\"owner\";O:5:\"Label\":1:{s:8:\"template\";s:10:\"secret.txt\";}s:4:\"coat\";s:1:\"x\";}"
+      ],
+      "technique": "__toString: an object where a string was expected",
+      "ref": "#magic-methods"
+    },
+    {
+      "id": "destruct",
+      "tier": "medium",
+      "points": 200,
+      "title": "The receipt book",
+      "where": "/destruct",
+      "objective": "A Receipt writes its line in its book when it is put away. The hook's notice board, the folder public/, is served at /destruct/public/ and a .php file there is run. Run a command and read the hook's key-….txt file.",
+      "hints": [
+        "What you hand in does not have to be a Ticket. The hook says so and refuses it, but by then the object has been built, and at the end of the request it is put away.",
+        "__destruct() of a Receipt appends its line to its book. Both are properties, so both are yours: a book that is a .php file on the notice board, and a line of PHP.",
+        "O:7:\"Receipt\":2:{s:4:\"book\";s:12:\"public/x.php\";s:4:\"line\";s:26:\"<?php system($_GET[0]); ?>\";} and then /destruct/public/x.php?0=ls"
+      ],
+      "technique": "__destruct: a file written where the object says",
+      "ref": "#magic-methods"
+    },
+    {
+      "id": "wakeup",
+      "tier": "medium",
+      "points": 200,
+      "title": "The bell",
+      "where": "/wakeup",
+      "objective": "A Bell rings as soon as it is unpacked: it plays its tune on its words. Run a command and read the hook's key-….txt file.",
+      "hints": [
+        "__wakeup() runs inside unserialize(), before the hook has looked at what it got.",
+        "($this->tune)($this->words) calls the function whose name is in tune, with words as its argument. Any function.",
+        "O:4:\"Bell\":3:{s:4:\"tune\";s:6:\"system\";s:5:\"words\";s:2:\"ls\";s:5:\"sound\";s:0:\"\";}"
+      ],
+      "technique": "__wakeup: a property used as a function name",
+      "ref": "#magic-methods"
+    },
+    {
+      "id": "chain",
+      "tier": "hard",
+      "points": 300,
+      "title": "Hangers and brushes",
+      "where": "/chain",
+      "objective": "No class here does anything dangerous with what it is given directly. A Hanger asks what it holds to describe itself, a Coat does, and so does a Brush. Run a command and read the hook's key-….txt file.",
+      "hints": [
+        "Start from what runs by itself: Hanger::__destruct(). It calls describe() on whatever is in holds.",
+        "Two classes have a describe(). The harmless one is the one the author had in mind. The other one runs its stroke on its cloth.",
+        "O:6:\"Hanger\":1:{s:5:\"holds\";O:5:\"Brush\":2:{s:6:\"stroke\";s:6:\"system\";s:5:\"cloth\";s:2:\"ls\";}}"
+      ],
+      "technique": "A property-oriented chain across two classes",
+      "ref": "#chains"
+    },
+    {
+      "id": "signed",
+      "tier": "hard",
+      "points": 300,
+      "title": "Signed tickets",
+      "where": "/signed",
+      "objective": "Tickets carry an HMAC here, and a ticket with a wrong signature is refused before it is read. The hook has a Stamp that works like the bell. Run a command and read the hook's key-….txt file.",
+      "hints": [
+        "A signature is as good as its key. The code says where the key comes from, and where to read about setting it up.",
+        "/signed/public/INSTALL.txt tells the installer to change the sample key. Nobody did.",
+        "P='O:5:\"Stamp\":3:{s:3:\"ink\";s:6:\"system\";s:4:\"text\";s:2:\"ls\";s:4:\"mark\";s:0:\"\";}' and the ticket is  base64(P) . '.' . $(printf '%s' \"$P\" | openssl dgst -sha256 -hmac 'hang-it-up-1987' -r | cut -d' ' -f1)"
+      ],
+      "technique": "A signed object with a known key",
+      "ref": "#signed"
+    },
+    {
+      "id": "filter",
+      "tier": "hard",
+      "points": 300,
+      "title": "No fur",
+      "where": "/filter",
+      "objective": "Signed tickets again, and this key is nowhere to be found. The hook writes the ticket itself from the name and the coat you give it, takes the word fur out of it, and signs the result. VIPs get the key of the lounge. Get a signed ticket that says you are one.",
+      "hints": [
+        "Ask for a ticket for a \"fur coat\" and read what is written on it: s:8:\" coat\". The length still says eight, and there are five characters left.",
+        "A string that is shorter than its length swallows what comes after it. Put enough fur in the name and it swallows the end of the name and the start of the coat. Whatever is left of the coat is then read as the ticket itself.",
+        "Name: fur seven times. Coat: xx\";s:4:\"coat\";s:1:\"c\";s:3:\"vip\";b:1;}  The 21 missing bytes are \";s:4:\"coat\";s:38:\"xx . Hand in the ticket the hook gives you."
+      ],
+      "technique": "Serialize, then filter: escaping from a string",
+      "ref": "#after-serialize"
+    },
+    {
+      "id": "manager",
+      "tier": "final",
+      "points": 500,
+      "title": "The night porter",
+      "where": "/manager",
+      "objective": "Everything from hook 9: the unknown key, the hook writes and signs the ticket, fur is removed. There is no VIP flag this time. There is a Porter, who does his one job when he is put away. Run a command and read the hook's key-….txt file.",
+      "hints": [
+        "The escape of hook 9 lets you write the rest of the ticket yourself. That rest does not have to be a string or a boolean.",
+        "Make the coat an object: a Porter with a job of your choice. The hook signs the ticket without reading it, and reads it when you hand it in.",
+        "Name: fur seven times. Coat: xx\";s:4:\"coat\";O:6:\"Porter\":2:{s:4:\"does\";s:6:\"system\";s:4:\"with\";s:13:\"cat key-*.txt\";}}  Then hand in the ticket you are given."
+      ],
+      "technique": "String escape to object injection, signed by the application itself",
+      "ref": "#after-serialize"
+    }
+  ]
+}

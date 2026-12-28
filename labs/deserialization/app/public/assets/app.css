@@ -1,0 +1,56 @@
+/* The Cloakroom. Green baize, brass tags and cream tickets, with the lettering of the
+   theatre it belongs to over the door. */
+@font-face { font-family: "Limelight"; src: url("fonts/limelight.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Karla"; src: url("fonts/karla.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+:root { --baize: #12382c; --deep: #0c281f; --brass: #d8b455; --cream: #f6efdc; --ticket: #fffaf0; --ink: #23312b; --dim: #6d776f; --line: #d9cfb4; --red: #a6342a; --marquee: "Limelight", Georgia, serif; --sans: "Karla", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 17px/1.6 var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: #7a5a12; text-underline-offset: 3px; }
+main { flex: 1; width: min(1060px, 100% - 40px); margin: 0 auto; padding: 30px 0 60px; }
+h1 { font: 400 clamp(30px, 4.6vw, 54px)/1.1 var(--marquee); margin: 0 0 14px; max-width: 20ch; color: var(--baize); }
+h2 { font: 400 22px/1.2 var(--marquee); margin: 0 0 12px; color: var(--baize); }
+code { font: 13px var(--mono); background: #ece3c8; padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.kicker { margin: 0 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--red); }
+.lead { font-size: 18.5px; color: #3c4a43; max-width: 64ch; margin: 0 0 8px; }
+.small { font-size: 14px; color: var(--dim); }
+
+.top { background: var(--baize); color: var(--cream); padding: 18px max(20px, (100% - 1060px) / 2) 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; border-bottom: 4px double var(--brass); }
+.sign { color: var(--brass); text-decoration: none; font: 400 32px/1 var(--marquee); letter-spacing: .02em; }
+.sign small { display: block; margin-top: 6px; font: 500 12px var(--sans); letter-spacing: .12em; color: #b9c9c0; }
+.top nav { display: flex; gap: 22px; font-weight: 600; }
+.top nav a { color: var(--cream); text-decoration: none; border-bottom: 2px solid transparent; }
+.top nav a:hover { border-color: var(--brass); }
+
+.hero { padding: 26px 0 24px; }
+.hooks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.hooks a { position: relative; display: grid; gap: 4px; height: 100%; padding: 18px 20px 20px 86px; color: var(--ink); text-decoration: none; background: var(--ticket); border: 1px solid var(--line); border-radius: 6px; }
+.hooks a:hover { border-color: var(--brass); box-shadow: 0 6px 0 -2px var(--brass); }
+.hooks .no { position: absolute; left: 16px; top: 18px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; text-align: center; background: var(--brass); color: var(--deep); font: 700 11px/1.1 var(--sans); letter-spacing: .04em; text-transform: uppercase; box-shadow: inset 0 0 0 3px var(--ticket), inset 0 0 0 4px var(--deep); padding: 6px; }
+.hooks strong { font: 400 21px/1.2 var(--marquee); color: var(--baize); }
+.hooks .what { font-size: 15px; color: #4d5a53; }
+
+.sheet { background: var(--ticket); border: 1px solid var(--line); border-top: 4px solid var(--baize); border-radius: 6px; padding: 22px 26px 26px; min-width: 0; }
+.prose p { max-width: 76ch; }
+.crumbs { margin: 0 0 12px; font-size: 14px; color: var(--dim); }
+.crumbs a { color: var(--dim); }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 20px; }
+.stub { margin: 0 0 14px; padding: 12px 14px; background: #fff; border: 1px dashed var(--baize); border-radius: 4px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.stub b { display: block; margin-bottom: 4px; font: 700 11.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+form.strip { display: grid; gap: 10px; margin: 0 0 4px; }
+label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+input[type=text], textarea { font: 14px var(--mono); color: var(--ink); background: #fff; border: 1px solid #b9ad8c; border-radius: 4px; padding: 9px 11px; width: 100%; }
+textarea { min-height: 84px; resize: vertical; }
+input:focus, textarea:focus { outline: 3px solid var(--brass); }
+.button { justify-self: start; font: 700 15px var(--sans); letter-spacing: .04em; background: var(--baize); color: var(--cream); border: 0; border-radius: 4px; padding: 10px 20px; cursor: pointer; }
+.button:hover { background: var(--red); }
+.said { margin: 14px 0 0; padding: 14px 16px; background: var(--deep); color: #e9e2cb; border-radius: 6px; font: 14px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.said b { display: block; margin-bottom: 6px; font: 700 11.5px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--brass); }
+.code { margin: 20px 0 0; }
+.code pre { margin: 0; padding: 16px 18px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--brass); border-radius: 0 6px 6px 0; font: 13px/1.55 var(--mono); overflow: auto; white-space: pre; }
+table { border-collapse: collapse; margin: 16px 0; width: 100%; max-width: 900px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+th { white-space: nowrap; color: var(--baize); }
+.labnote { margin: 26px 0 0; padding: 12px 16px; border: 1px dashed var(--baize); border-radius: 6px; font-size: 14px; color: #4d5a53; background: rgba(18, 56, 44, .05); }
+.foot { background: var(--baize); color: #b9c9c0; padding: 16px max(20px, (100% - 1060px) / 2) 22px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; font-size: 13.5px; }
+@media (max-width: 820px) { .bench { grid-template-columns: 1fr; } }
