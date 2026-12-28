@@ -1,0 +1,173 @@
+{
+  "id": "csrf",
+  "order": 30,
+  "title": "Cross-site request forgery",
+  "flag_prefix": "csrf",
+  "app": "Tenner",
+  "app_kind": "a kitty for shared houses",
+  "summary": "An app that grew in three stages, with three ideas of what stops a forged request: nothing, a token of some kind, the Referer, a Lax cookie, a Strict cookie. Eleven housemates who follow your link while signed in.",
+  "stack": ["PHP 8.3", "Apache", "SQLite", "headless Chromium"],
+  "compose": "csrf",
+  "services": [
+    {"name": "Tenner", "url": "http://127.0.0.1:8130"},
+    {"name": "Exploit server", "url": "http://localhost:8131"}
+  ],
+  "brief": [
+    "Tenner keeps the kitty for shared houses: who paid the rent, who owes whom, how to pay each other back. People stay signed in for weeks, and almost everything they can do is one request away.",
+    "You have an account like anybody else, and a server of your own. Each challenge is one housemate: store a page on the exploit server, send them to it and their browser, signed in as them, does the rest. What you gain is different every time: their password, their statement, a place in their house, a payment."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8130. The exploit server on localhost:8131 is your own machine and a different site, which is the whole point.",
+    "Flags look like FLAG{csrf_xxxxxxxx} and are dealt again for every new container.",
+    "The housemates are real browsers inside the lab (Chromium). They open your page, wait a few seconds and leave. One visit at a time.",
+    "You never see the answer to a forged request. Check what changed from your own account.",
+    "Use the addresses exactly as written: for a browser, 127.0.0.1 and localhost are two different sites.",
+    "Broke something? `docker compose restart csrf` puts everything back. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "password", "tier": "easy", "points": 100,
+      "title": "The old settings page",
+      "where": "/legacy/settings",
+      "objective": "Noor has been on Tenner since 2016 and still uses the old settings page. Read the private note on her account.",
+      "hints": [
+        "Change your own password on the old page and look at the request: which parts of it could somebody else not have known or guessed?",
+        "A form on any website can post to Tenner, and the browser adds Tenner's cookie by itself. Write a page with that form and a line of script that submits it.",
+        "Store the page on the exploit server, send Noor to it, then sign in as her with the password you chose. Private notes are on the account page."
+      ],
+      "technique": "CSRF with no defence",
+      "ref": "#no-defence"
+    },
+    {
+      "id": "contact", "tier": "easy", "points": 100,
+      "title": "Trusted contacts",
+      "where": "/contacts",
+      "objective": "A trusted contact can open your statement. Get Ravi's standing order reference.",
+      "hints": [
+        "Add somebody as a trusted contact and watch what your browser sends.",
+        "It is a plain link. Anything that makes a browser load an address will do: a redirect, an image, a link.",
+        "Make Ravi's browser load the address that adds you. Then open his statement from your contacts page."
+      ],
+      "technique": "State change through GET",
+      "ref": "#get"
+    },
+    {
+      "id": "webhook", "tier": "medium", "points": 200,
+      "title": "Webhook",
+      "where": "/account",
+      "objective": "Imogen connects Tenner to other services. A new webhook receives a snapshot of the account: get hers.",
+      "hints": [
+        "The webhook form carries a hidden token. Test what the server does with it: send a wrong one, then send none at all.",
+        "A check that only runs when the field is present is not a check. Leave the field out of your form.",
+        "Point the webhook at the exploit server and read the snapshot in its log."
+      ],
+      "technique": "Token validated only when present",
+      "ref": "#token-flaws"
+    },
+    {
+      "id": "house-join", "tier": "medium", "points": 200,
+      "title": "Ask to join",
+      "where": "/house/1",
+      "objective": "12 Marlowe Road keeps a key safe. Greta approves who joins the house: get in and read the code.",
+      "hints": [
+        "Ask to join and note the number of your request. Approving it is a form with a token that you cannot see, because it is on Greta's page.",
+        "Tenner gives you tokens too. Is a token good for one person, or is it enough that Tenner issued it?",
+        "Build the approval form for your request number and fill in a token from your own session."
+      ],
+      "technique": "Token not tied to the session",
+      "ref": "#token-flaws"
+    },
+    {
+      "id": "owner", "tier": "medium", "points": 200,
+      "title": "A second keeper",
+      "where": "/house/2",
+      "objective": "Keepers of a house see its deposit reference. Bruno keeps 4b Canal Street: become a keeper too.",
+      "hints": [
+        "This form has no token. The request is checked another way: think about what a browser tells a site about where a request comes from.",
+        "The server compares the Referer header with its own address. What does it do when the header is missing?",
+        "A page can tell the browser not to send a Referer at all, with one meta tag."
+      ],
+      "technique": "Referer validated only when present",
+      "ref": "#referer"
+    },
+    {
+      "id": "settle", "tier": "medium", "points": 200,
+      "title": "Tenner Pay",
+      "where": "/pay",
+      "objective": "Every payment carries the payer's memo. Dara's memo is not meant for you: make her pay you.",
+      "hints": [
+        "Tenner Pay has its own cookie. Read its attributes in the response to your sign-in. A form posted from another site arrives without it.",
+        "A Lax cookie does travel when the user is taken to the site by a link or a redirect, as long as the request is a GET.",
+        "The payment needs a POST. Tenner Pay runs on a newer router: see whether a request can say which method it really means."
+      ],
+      "technique": "SameSite=Lax bypass with a method override",
+      "ref": "#samesite"
+    },
+    {
+      "id": "statement", "tier": "hard", "points": 300,
+      "title": "Send a statement",
+      "where": "/statement",
+      "objective": "Lena can send her statement to another member's inbox. Have it sent to yours.",
+      "hints": [
+        "Again no token, and this time a request without a Referer is refused. So the header must be there and must look right. Find out what right means: starts with, ends with, or contains?",
+        "The Referer is the address of your page, and you choose that address: path, query string and all.",
+        "Browsers trim the Referer to the bare origin when a request goes to another site. A response header on your page asks for the whole address to be sent, and the exploit server lets you set headers."
+      ],
+      "technique": "Referer validation by substring",
+      "ref": "#referer"
+    },
+    {
+      "id": "json", "tier": "hard", "points": 300,
+      "title": "The API",
+      "where": "/contacts",
+      "objective": "Tomas only uses the API. Become his trusted contact and read his standing order reference.",
+      "hints": [
+        "The contacts page documents an API that takes JSON. An HTML form cannot send application/json. Does the API care what the Content-Type says?",
+        "A form with enctype text/plain sends name=value exactly as written. Choose a name and a value that add up to valid JSON, with the stray = swallowed by a field nobody reads.",
+        "The = that the form puts between the name and the value has to land inside a JSON string, in a field the API ignores."
+      ],
+      "technique": "CSRF against a JSON endpoint",
+      "ref": "#json"
+    },
+    {
+      "id": "login", "tier": "hard", "points": 300,
+      "title": "Sign in",
+      "where": "/account/login",
+      "objective": "Felix types his payout account every time he opens Tenner. Get his IBAN.",
+      "hints": [
+        "Nothing on Felix's account can be forged this time. Turn it around: which account is he in while he types?",
+        "The login form has no token. A page can sign a visitor in to any account whose password it knows.",
+        "Sign him in to your own account. He opens Tenner, saves his payout account and it is stored where you can read it."
+      ],
+      "technique": "Login CSRF",
+      "ref": "#login-csrf"
+    },
+    {
+      "id": "token-leak", "tier": "hard", "points": 300,
+      "title": "The new password form",
+      "where": "/account",
+      "objective": "Signe uses the new account page, where the password form has a proper token. Read her private note.",
+      "hints": [
+        "This token is tied to the session and always checked. Forging the request means knowing Signe's token. Look at how the page itself gets it.",
+        "The token comes from a script, /account/session.js, which sets a global variable. A script may be included from any site, and it runs in the page that includes it.",
+        "Your page includes that script from Tenner, with Signe's cookie, reads the variable and puts the token into the form before submitting it."
+      ],
+      "technique": "Token leaked through a script (cross-site script inclusion)",
+      "ref": "#steal-the-token"
+    },
+    {
+      "id": "staff", "tier": "final", "points": 500,
+      "title": "The operator console",
+      "where": "/admin",
+      "objective": "Odile is an operator. The console is behind a Strict cookie and has no tokens. Become an operator and read the operator key.",
+      "hints": [
+        "You cannot open the console, but its script is public and so is robots.txt. Work out the address that changes a member's role.",
+        "A Strict cookie is left out of every request that starts on another site, even a plain link. It is sent when the request starts on Tenner itself. So you need a page on Tenner that sends its visitor somewhere else.",
+        "After every action Tenner shows a slip that walks you back to the page named in its address. It does so with a script, which makes the next request Tenner's own."
+      ],
+      "technique": "SameSite=Strict bypass through an on-site redirect",
+      "ref": "#samesite"
+    }
+  ]
+}

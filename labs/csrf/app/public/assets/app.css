@@ -1,0 +1,88 @@
+/* Tenner. Everything is a till receipt: paper slips on a counter, mono figures, dotted leaders,
+   a torn edge at the bottom. Bank-note green and one orange stamp. */
+@font-face { font-family: "Figtree"; src: url("fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("fonts/dm-mono.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("fonts/dm-mono-medium.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  --counter: #dfe5df; --paper: #fffdf6; --ink: #17231f; --dim: #64726c; --rule: #c9d1ca;
+  --green: #0f5c4a; --green-soft: #d3ebe1; --orange: #f26a2e;
+  --sans: "Figtree", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--counter); color: var(--ink); font: 17px/1.5 var(--sans); }
+a { color: var(--green); text-underline-offset: 3px; }
+a:hover { color: var(--orange); }
+main { flex: 1; width: min(1040px, 100% - 36px); margin: 0 auto; padding: 34px 0 70px; }
+h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.04; letter-spacing: -.03em; font-weight: 800; margin: 0 0 14px; }
+.lede { font-size: 19px; max-width: 60ch; margin: 0 0 26px; color: #33423c; }
+.dim { color: var(--dim); font-size: 15px; }
+code { font-family: var(--mono); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 30px; padding: 14px max(18px, calc((100% - 1040px) / 2)); background: var(--green); color: #eaf5ef; }
+.bar a { color: #eaf5ef; text-decoration: none; }
+.bar nav { display: flex; gap: 22px; flex: 1; font-weight: 600; }
+.bar nav a:hover, .me a:hover { color: #fff; text-decoration: underline; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 26px; font-weight: 900; letter-spacing: -.04em; }
+.brand .note { font: 500 14px var(--mono); letter-spacing: 0; background: var(--paper); color: var(--green); padding: 3px 7px 2px; border-radius: 3px; transform: rotate(-6deg); }
+.me { display: flex; align-items: center; gap: 14px; margin-left: auto; font-weight: 600; }
+.me form { margin: 0; }
+
+.button { display: inline-block; font: 700 16px var(--sans); color: #fff; background: var(--green); border: 0; border-radius: 999px; padding: 11px 22px; cursor: pointer; text-decoration: none; }
+.button:hover { background: var(--orange); color: #fff; }
+.button.small { padding: 6px 14px; font-size: 14px; background: var(--paper); color: var(--green); }
+.ghost { font: 600 14px var(--sans); background: none; border: 0; padding: 0; color: var(--orange); text-decoration: underline; cursor: pointer; }
+.bar .ghost { color: #bfe0d2; }
+.quiet { margin-left: 14px; font-weight: 600; }
+
+/* the slip */
+.slip { position: relative; background: var(--paper); padding: 20px 22px 26px; margin: 0 0 30px; box-shadow: 0 1px 0 #fff inset, 0 10px 24px -14px rgba(23, 35, 31, .45); }
+.slip::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+  background: linear-gradient(-45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px repeat-x, linear-gradient(45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px repeat-x; }
+.slip-head { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px dashed var(--rule); font: 500 13px var(--mono); text-transform: uppercase; letter-spacing: .09em; color: var(--dim); display: flex; justify-content: space-between; gap: 12px; }
+.slip-head a { color: var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+.wide { grid-column: 1 / -1; }
+.narrow { max-width: 440px; margin-left: auto; margin-right: auto; }
+.center { text-align: center; }
+.big { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 18px; }
+.tilt { transform: rotate(2deg); }
+
+.lines { margin: 0; font-family: var(--mono); font-size: 15px; }
+.lines div { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; }
+.lines dt { flex: 1; display: flex; align-items: baseline; gap: 8px; }
+.lines dt::after { content: ""; flex: 1; border-bottom: 2px dotted var(--rule); transform: translateY(-4px); }
+.lines dd { margin: 0; font-weight: 500; }
+.lines .total { margin-top: 8px; padding-top: 12px; border-top: 2px dashed var(--rule); font-weight: 500; font-size: 17px; }
+.lines .dim { font-size: 13px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid #ece9df; }
+.rows li form, .rows li > a:last-child, .rows li > button { margin-left: auto; }
+.rows.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.ref { margin: 16px 0 4px; font-weight: 600; }
+.ref code, .memo { font: 500 15px var(--mono); background: var(--green-soft); color: var(--green); padding: 2px 8px; border-radius: 3px; }
+.slip > form:not(.stack) { margin-top: 16px; }
+.pre { white-space: pre-line; font-family: var(--mono); font-size: 15px; margin: 0; }
+
+label { font-weight: 700; font-size: 15px; }
+label .dim { font-weight: 400; }
+input, textarea { width: 100%; font: 16px var(--mono); color: var(--ink); background: #f6f4ea; border: 0; border-bottom: 2px solid var(--ink); padding: 9px 10px; border-radius: 3px 3px 0 0; }
+input:focus, textarea:focus { outline: 0; border-bottom-color: var(--orange); background: #fff; }
+.stack { display: grid; gap: 6px; }
+.stack label { margin-top: 8px; }
+.stack .button { justify-self: start; margin-top: 12px; }
+
+.hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 44px; align-items: center; padding: 26px 0; }
+.hero h1 { font-size: clamp(42px, 6.6vw, 78px); }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding: 18px max(18px, calc((100% - 1040px) / 2)); font-size: 14px; color: var(--dim); border-top: 2px dashed #b9c4bb; }
+
+/* the settings page from 2016, left exactly as it was */
+.oldpage { background: #fff; border: 1px solid #999; padding: 16px 20px; font: 14px/1.4 Verdana, Geneva, sans-serif; max-width: 640px; }
+.oldpage h1 { font: bold 20px Georgia, serif; letter-spacing: 0; margin: 0 0 10px; }
+.oldpage input { display: inline; width: 200px; font: 13px Verdana, sans-serif; background: #fff; border: 1px solid #777; padding: 3px; border-radius: 0; }
+.oldpage button { font: 13px Verdana, sans-serif; }
+
+@media (max-width: 760px) {
+  .grid, .hero, .rows.two { grid-template-columns: 1fr; }
+  .bar nav { order: 3; flex-basis: 100%; gap: 16px; }
+}
