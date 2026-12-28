@@ -1,0 +1,185 @@
+{
+  "id": "xss",
+  "order": 20,
+  "title": "Cross-site scripting",
+  "flag_prefix": "xss",
+  "app": "Staplebound",
+  "app_kind": "a swap board for zines",
+  "summary": "A community site where other people really do open what you send them: volunteers follow reported links, makers read their letters, staff work through an inbox. Twelve places where your text becomes their script.",
+  "stack": ["PHP 8.3", "Apache", "SQLite", "headless Chromium"],
+  "compose": "xss",
+  "services": [
+    {"name": "Staplebound", "url": "http://127.0.0.1:8120"},
+    {"name": "Exploit server", "url": "http://localhost:8121"}
+  ],
+  "brief": [
+    "Staplebound is where people who make zines swap them by post. Members write letters to makers, pin notices on a board and list their own zines; volunteers keep the place tidy; a back room answers support messages and an admin runs the console.",
+    "Every member has a collection code on the account page, and nobody else is meant to see it. Each challenge is one person and one page: get your script to run in their browser and come back with what only they can read. The exploit server is yours: host pages on it and watch its log for whatever your script sends."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8120. The exploit server on localhost:8121 is your own machine, not a target.",
+    "Flags look like FLAG{xss_xxxxxxxx} and are dealt again for every new container.",
+    "The other people are real browsers inside the lab. A visit takes a few seconds and they come one at a time.",
+    "An alert box proves nothing here: a challenge is solved when you hold something that belonged to somebody else.",
+    "Broke something? `docker compose restart xss` puts the site back as it was. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "search", "tier": "easy", "points": 100,
+      "title": "Search",
+      "where": "/search?q=tide",
+      "objective": "Ines is the volunteer who looks after search. Get her collection code.",
+      "hints": [
+        "Search for something that is not a word, like <u>tide</u>. Then look at how the page shows your search term back to you: as text, or as markup?",
+        "If your markup arrives intact, so does a script. It runs in the browser of whoever opens that address, with their cookies. You only need Ines to open it: the footer of every page has a link for reporting a page to a volunteer.",
+        "Members' sessions live in a cookie that scripts can read. Have your script send document.cookie to the exploit server, put that cookie in your own browser and open the account page."
+      ],
+      "technique": "Reflected XSS, HTML context",
+      "ref": "#html-between-tags"
+    },
+    {
+      "id": "letters", "tier": "easy", "points": 100,
+      "title": "Letters to the maker",
+      "where": "/zine/1",
+      "objective": "Oona makes Low Tide and reads every letter sent to it. Get her collection code.",
+      "hints": [
+        "This time nobody has to follow a link. What you write is saved and shown to every person who opens the zine, the maker first of all.",
+        "Sign up, write a letter with a little markup in it and look at how the page shows it.",
+        "A script inside a letter runs each time the page is opened. Oona opens it as soon as a letter arrives: send her cookie to the exploit server."
+      ],
+      "technique": "Stored XSS",
+      "ref": "#stored"
+    },
+    {
+      "id": "shelf", "tier": "easy", "points": 100,
+      "title": "Shelf filter",
+      "where": "/shelf?tag=diy",
+      "objective": "Teo looks after the shelf and its tags. Get his collection code.",
+      "hints": [
+        "The tag you filter by comes back inside the filter box. Try a tag with < and > in it, then one with a double quote, and read the page source both times.",
+        "You cannot open a new tag, but you can leave the value of the attribute you are in and add attributes of your own to the same element.",
+        "An event handler needs an event. Some attributes make an input take the focus by itself as soon as the page loads."
+      ],
+      "technique": "Reflected XSS, attribute context",
+      "ref": "#inside-an-attribute"
+    },
+    {
+      "id": "badge", "tier": "medium", "points": 200,
+      "title": "Fair badge maker",
+      "where": "/badge?name=Ana",
+      "objective": "Mika prints the fair badges. Get her collection code.",
+      "hints": [
+        "The name on the badge is not printed as HTML: read the page source and find where your text really lands.",
+        "It lands inside a quoted string in a script block. The page defends that string: try a quote, a < and a backslash and see what happens to each one.",
+        "The quote gets a backslash in front of it, and a backslash gets nothing. Send your own backslash first and the one the page adds stops doing its job. Your code may not contain single quotes; there are other ways to write a string."
+      ],
+      "technique": "Reflected XSS, JavaScript string context",
+      "ref": "#inside-a-script"
+    },
+    {
+      "id": "meets", "tier": "medium", "points": 200,
+      "title": "Swap meets",
+      "where": "/meets#city=Leeds",
+      "objective": "Juno keeps the meets calendar. Get her collection code.",
+      "hints": [
+        "Pick a city and watch the address bar. What comes after the # is never sent to the server, so the server cannot be the one printing it.",
+        "Read /assets/meets.js. Follow the city from where it is read to where it is written.",
+        "innerHTML does not run script tags, but it builds every other element you give it, and some elements run code when they fail to load."
+      ],
+      "technique": "DOM-based XSS",
+      "ref": "#dom"
+    },
+    {
+      "id": "website", "tier": "medium", "points": 200,
+      "title": "Website link",
+      "where": "/account",
+      "objective": "Bram says hello to new members: he reads their profile and follows their website link. Get his collection code.",
+      "hints": [
+        "Your profile shows your website as a link. Everything in it is encoded properly, so there is no markup to inject. What can a link do besides open a page?",
+        "The form wants an address with http:// in it. Check what it means by that: at the start, or anywhere?",
+        "A link whose scheme is javascript: runs its contents in the page where it is clicked. The rest of the address only has to keep the form happy, and a comment can hold it."
+      ],
+      "technique": "Stored XSS through a javascript: URL",
+      "ref": "#links-and-urls"
+    },
+    {
+      "id": "description", "tier": "medium", "points": 200,
+      "title": "Zine description",
+      "where": "/account",
+      "objective": "Edith picks the front page and opens every zine she is sent. List a zine and get her collection code.",
+      "hints": [
+        "Descriptions accept some HTML and a filter decides what stays. List a zine with a script tag and an image with an onerror handler, then read what is left of them.",
+        "The filter is a list of things to remove. Find out exactly what it matches: is it the handler, or the handler together with the space in front of it?",
+        "HTML allows other things than a space between a tag name and an attribute, or between two attributes. Once your zine is listed, ask for a place on the front page."
+      ],
+      "technique": "Stored XSS, filter bypass",
+      "ref": "#filters"
+    },
+    {
+      "id": "board", "tier": "hard", "points": 300,
+      "title": "The board",
+      "where": "/board",
+      "objective": "Agnes keeps the board and reads every notice. Get her collection code.",
+      "hints": [
+        "Notices keep their markup, yet a script tag in a notice does nothing. Open the developer tools: the browser tells you which rule stopped it, and the response headers show the whole rule.",
+        "The policy allows scripts loaded from the site itself. So you need a file on this site whose contents you decide.",
+        "The shelf widget gets its data from /api/zines?callback=... Look at what that address returns when you change the callback."
+      ],
+      "technique": "Content-Security-Policy bypass through JSONP",
+      "ref": "#csp"
+    },
+    {
+      "id": "cover", "tier": "hard", "points": 300,
+      "title": "Zine cover",
+      "where": "/account",
+      "objective": "Pax checks covers and uploads when they are reported. Get his collection code.",
+      "hints": [
+        "A cover can be a PNG, a JPG, a GIF or an SVG. One of those formats is not a grid of pixels.",
+        "An SVG is an XML document and may contain scripts. Shown inside an image tag it stays inert. Opened by its own address it is a page of this site.",
+        "Upload it as a cover, find where the file is served from and report that address."
+      ],
+      "technique": "Stored XSS through an uploaded SVG",
+      "ref": "#uploads"
+    },
+    {
+      "id": "support", "tier": "hard", "points": 300,
+      "title": "Support inbox",
+      "where": "/support",
+      "objective": "The back room keeps the master code of the parcel lockers. Get it.",
+      "hints": [
+        "You will never see the page where your message is shown, so test blind: make your message load something from the exploit server and wait for the request.",
+        "Staff sessions are in a cookie that scripts cannot read. You do not need it: your script is already running inside the back room, as a member of staff. Have it send you the address and the contents of the page it is on.",
+        "The page you get back has a menu. Make the staff browser fetch whatever looks interesting and post the answer to the exploit server."
+      ],
+      "technique": "Blind XSS, acting with an HttpOnly session",
+      "ref": "#blind"
+    },
+    {
+      "id": "widget", "tier": "hard", "points": 300,
+      "title": "Shelf widget",
+      "where": "/widget",
+      "objective": "Otis is a member who clicks on things. Send him a page of yours and get his collection code.",
+      "hints": [
+        "The widget page explains how another window can change its heading. Read /assets/widget.js: who is allowed to send that message, and what is done with the title?",
+        "A page on the exploit server can open the widget in a new window and send it messages. Browsers only let a page open a window in answer to a click, and Otis clicks once in the middle of whatever he is sent.",
+        "Give the widget a moment to load before you send the message. The title is written with innerHTML."
+      ],
+      "technique": "DOM-based XSS through postMessage",
+      "ref": "#postmessage"
+    },
+    {
+      "id": "console", "tier": "final", "points": 500,
+      "title": "The console",
+      "where": "/members",
+      "objective": "The admin reviews maker requests in the console. Get the console key.",
+      "hints": [
+        "The name on your member card is shown as you typed it, in the members directory and in the console. The policy on those pages stops every script without the right nonce, and you cannot guess a nonce. Read the policy for what it does not mention.",
+        "Both pages load a script of their own after the member cards, by a relative address, and that script carries the nonce. Relative to what? One element decides that for the whole document, and no directive of this policy restricts it.",
+        "Serve your own script from the exploit server under the same path and ask for maker status. The policy also stops your script from sending data to other sites with fetch or images. It says nothing about sending the whole page somewhere else."
+      ],
+      "technique": "Strict CSP bypass with <base>, exfiltration by navigation",
+      "ref": "#csp"
+    }
+  ]
+}
