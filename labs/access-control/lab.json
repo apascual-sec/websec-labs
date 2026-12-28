@@ -1,0 +1,186 @@
+{
+  "id": "access-control",
+  "order": 80,
+  "title": "Access control",
+  "flag_prefix": "bac",
+  "app": "Callsheet",
+  "app_kind": "the crew portal of a small theatre",
+  "summary": "A portal with five roles and a gateway in front of it. Ten rooms a volunteer should never see, each locked in its own way: by not being linked, by a cookie, by a form field, by the verb, by where you come from, by a proxy rule, by a header only the gateway may set.",
+  "stack": [
+    "PHP 8.3",
+    "Apache",
+    "SQLite"
+  ],
+  "compose": "access-control",
+  "services": [
+    {
+      "name": "Callsheet",
+      "url": "http://127.0.0.1:8180"
+    }
+  ],
+  "brief": [
+    "Callsheet is how the Lantern Theatre runs its people: volunteers, crew, stage managers, a finance desk and the directors. Join, and you are a volunteer with clearance 1 and a short menu.",
+    "Everybody else has more rooms. Your job is to get into ten of them without ever becoming somebody else: no passwords to guess, nobody to trick. Every door here is locked by a decision the server makes about you, and every one of those decisions can be argued with."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8180. Join as many times as you like.",
+    "Flags look like FLAG{bac_xxxxxxxx} and are dealt again for every new container.",
+    "No brute force and no injection. Read what the server answers when it says no: the status, the headers, the look of the page and the sentence it gives you.",
+    "Each flag is behind one door only. Getting into the green room does not open the props store.",
+    "Most of this is easier outside the browser: curl, or a proxy such as Burp or Caido with Repeater.",
+    "Broke something? `docker compose restart access-control` rebuilds the company and removes your accounts. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "panel",
+      "tier": "easy",
+      "points": 100,
+      "title": "The page nobody links to",
+      "where": "/robots.txt",
+      "objective": "The front-of-house office has an admin page that was meant to be temporary. It is on nobody's menu. Find it and read the combination of the office safe.",
+      "hints": [
+        "A page that is not linked is not a page that is locked. Where do sites list the addresses they would rather you did not visit?",
+        "Read /robots.txt. Search engines are asked to stay away from two places.",
+        "Open /backstage/office-admin. It never asks who you are, signed in or not."
+      ],
+      "technique": "Forced browsing: an unlinked page with no check at all",
+      "ref": "#unlinked"
+    },
+    {
+      "id": "cookie",
+      "tier": "easy",
+      "points": 100,
+      "title": "The rota desk",
+      "where": "/rota",
+      "objective": "Stage managers keep the whole rota at the rota desk, with the master PIN of the terminal in the prompt corner. Get to the desk.",
+      "hints": [
+        "The JavaScript of the portal builds the menu for each role. Read /assets/app.js: it lists the rooms you do not see, the rota desk among them.",
+        "Open /rota/manage and read the refusal carefully. It tells you what it looked at.",
+        "Your 'badge' is a cookie, cs_role, and its value is plain text. The rota desk believes it: curl -s -b 'cs_session=...; cs_role=manager' http://127.0.0.1:8180/rota/manage"
+      ],
+      "technique": "The role travels with the client: a cookie the server believes",
+      "ref": "#the-role-travels-with-you"
+    },
+    {
+      "id": "clearance",
+      "tier": "medium",
+      "points": 200,
+      "title": "The props store",
+      "where": "/props",
+      "objective": "The props store needs clearance 3 and you have clearance 1. Only a stage manager can raise it. Raise it yourself and read the code of the key safe.",
+      "hints": [
+        "Your profile page shows your record as the API returns it. It has more fields than the form lets you edit.",
+        "Save the form with your proxy open. The browser sends PATCH /api/me with a JSON object of three fields. What if the object had a fourth?",
+        "The server saves whatever fields it is sent, apart from a short list of forbidden ones. Clearance is not on the list: curl -s -b 'cs_session=...' -X PATCH http://127.0.0.1:8180/api/me -H 'Content-Type: application/json' -d '{\"clearance\":3}'"
+      ],
+      "technique": "Mass assignment: a field the form never sends",
+      "ref": "#one-field-too-many"
+    },
+    {
+      "id": "redirect",
+      "tier": "medium",
+      "points": 200,
+      "title": "Payroll",
+      "where": "/payroll",
+      "objective": "Payroll is for the finance desk. Open it and you land on the sign-in page. The bank batch reference of this month's run is on that page all the same.",
+      "hints": [
+        "Your browser follows redirects without showing you what came with them. Ask for /payroll with something that does not follow.",
+        "curl -si http://127.0.0.1:8180/payroll shows the status, the headers and the body. A redirect is supposed to have nothing to say.",
+        "The page is sent in full after the Location header: the code that redirects forgot to stop. Read the body of the 302."
+      ],
+      "technique": "A redirect that still sends the page (missing exit after the Location header)",
+      "ref": "#it-redirects-but-the-page-is-there"
+    },
+    {
+      "id": "verb",
+      "tier": "medium",
+      "points": 200,
+      "title": "The lighting desk",
+      "where": "/lighting",
+      "objective": "The override code of the lighting desk is behind a button that only works for stage managers. Get the code as a volunteer.",
+      "hints": [
+        "The button is disabled in your browser, which is not a lock. Enable it in the developer tools, or send the form's request yourself, and see what the server says.",
+        "The server refuses your POST. The form posts, so that is the request somebody thought of guarding.",
+        "Ask for the same address with another method: curl -s -b 'cs_session=...' http://127.0.0.1:8180/lighting/override"
+      ],
+      "technique": "Method-based access control: the check covers one verb only",
+      "ref": "#another-verb"
+    },
+    {
+      "id": "network",
+      "tier": "medium",
+      "points": 200,
+      "title": "The till",
+      "where": "/boxoffice",
+      "objective": "The till only opens for the machines of the box-office network. You are not on it. Read the drawer code.",
+      "hints": [
+        "The refusal tells you which network it wants and where it thinks you are coming from.",
+        "Behind a proxy, an application cannot see your address. It reads it from a header the proxy adds. What if you add it first?",
+        "curl -s -b 'cs_session=...' -H 'X-Forwarded-For: 10.13.0.7' http://127.0.0.1:8180/boxoffice/till"
+      ],
+      "technique": "Trusting X-Forwarded-For to decide where a request comes from",
+      "ref": "#where-you-come-from"
+    },
+    {
+      "id": "rewrite",
+      "tier": "hard",
+      "points": 300,
+      "title": "The vault",
+      "where": "/vault/contracts",
+      "objective": "The directors keep the contracts under /vault, and the gateway at the front door blocks that path for everyone. The notary's reference for this season is on the contracts page.",
+      "hints": [
+        "Compare this 403 with the one the props store gave you. They do not look alike, because they do not come from the same program.",
+        "The gateway judges the path it sees. Look at the response headers of any ordinary page: the portal behind it says which request header changes its answer.",
+        "Ask for a path the gateway allows and tell the portal the path you really want: curl -s -b 'cs_session=...' -H 'X-Original-URL: /vault/contracts' http://127.0.0.1:8180/"
+      ],
+      "technique": "URL-based control at the proxy, bypassed with X-Original-URL",
+      "ref": "#the-proxy-sees-one-path-the-application-another"
+    },
+    {
+      "id": "promote",
+      "tier": "hard",
+      "points": 300,
+      "title": "The green room",
+      "where": "/greenroom",
+      "objective": "The green room is for crew, and only a stage manager can promote a volunteer. The handbook says how they do it. Promote yourself and read the code of the door keypad.",
+      "hints": [
+        "The handbook describes three screens. Try them: the first two refuse you. The third is not a screen you can browse to, so look for it in /assets/app.js.",
+        "Send the third step yourself: POST /crew/promote/done with username and role=crew. The refusal tells you what it checks, and it is not your role.",
+        "It only wants the request to come from the confirmation screen, and that is a header you write: curl -s -b 'cs_session=...' -H 'Referer: http://127.0.0.1:8180/crew/promote/confirm' -d 'username=YOU&role=crew' http://127.0.0.1:8180/crew/promote/done"
+      ],
+      "technique": "A multi-step process whose last step is not checked (and trusts the Referer)",
+      "ref": "#checked-halfway"
+    },
+    {
+      "id": "oldapi",
+      "tier": "hard",
+      "points": 300,
+      "title": "The company list",
+      "where": "/members",
+      "objective": "The members page is for stage managers, and the API behind it refuses you. The caretaker's record includes the code of the stage door. Read it.",
+      "hints": [
+        "Watch what the members page asks for: /api/v2/members, and the answer is a clean 403. The check is there, and it is done properly.",
+        "A version 2 means there was a version 1. Was it switched off?",
+        "curl -s -b 'cs_session=...' http://127.0.0.1:8180/api/v1/members answers anyone who is signed in, and with more fields than version 2 ever had."
+      ],
+      "technique": "The same function through an older door: an API version without the check",
+      "ref": "#another-door"
+    },
+    {
+      "id": "office",
+      "tier": "final",
+      "points": 500,
+      "title": "The directors' office",
+      "where": "/office/season",
+      "objective": "The directors' office has no password: the gateway signs directors in and tells the office who they are. Next season's budget sign-off code is on its Season page. Walk in as a director.",
+      "hints": [
+        "Open /office/season and read the refusal: it names the header the office believes, and says the gateway removes it from whatever you send. You also need a director's username, and one of the earlier challenges gives you the whole company.",
+        "The gateway removes one exact header name. The office sits behind an old CGI bridge, where header names become environment variables: capitals, with every dash turned into an underscore. Two different names can end up as the same variable.",
+        "Send the name with underscores, which the gateway does not recognise and the office reads as the same thing: curl -s -H 'X_Forwarded_User: mbeaumont' http://127.0.0.1:8180/office/season"
+      ],
+      "technique": "Header-based single sign-on: the proxy strips X-Forwarded-User, the underscore spelling gets through",
+      "ref": "#a-header-only-the-proxy-may-set"
+    }
+  ]
+}
