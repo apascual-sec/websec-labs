@@ -1,0 +1,11 @@
+THIS WEEK
+
+Source: /var/log/cairn/access.log
+
+Mon   212 visits
+Tue   187
+Wed   240   (newsletter day)
+Thu   176
+Fri   201
+Sat   388
+Sun   415

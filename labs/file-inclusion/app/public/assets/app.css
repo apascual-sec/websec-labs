@@ -1,0 +1,63 @@
+/* Cairn Mountain Club. A club journal printed on cream paper: forest ink, an ochre rule,
+   serif headlines and the contour lines of the valley behind the front page. */
+@font-face { font-family: "Playfair Display"; src: url("fonts/playfair-display.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("fonts/work-sans.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root { --paper: #f4f1e8; --card: #fffdf7; --ink: #20382c; --moss: #5f7a4f; --dim: #6b7468; --ochre: #c2701f; --line: #d9d3c1; --serif: "Playfair Display", Georgia, serif; --sans: "Work Sans", system-ui, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--ochre); text-underline-offset: 3px; }
+main { flex: 1; width: min(1060px, 100% - 40px); margin: 0 auto; padding: 34px 0 60px; }
+h1 { font: 800 clamp(32px, 4.8vw, 56px)/1.06 var(--serif); letter-spacing: -.015em; margin: 0 0 16px; max-width: 18ch; }
+h2 { font: 700 26px/1.2 var(--serif); margin: 26px 0 10px; }
+h3 { font: 700 20px/1.25 var(--serif); margin: 18px 0 8px; }
+code { font: 13px var(--mono); background: #ebe6d6; padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.kicker { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ochre); }
+.lead { font-size: 19px; color: #3d4f43; max-width: 62ch; margin: 0 0 8px; }
+
+.top { width: min(1060px, 100% - 40px); margin: 0 auto; padding: 18px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; border-bottom: 1px solid var(--ink); box-shadow: 0 3px 0 var(--paper), 0 4px 0 var(--ink); }
+.club { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; font: 800 30px/1 var(--serif); }
+.club svg { width: 38px; height: 38px; fill: var(--ink); }
+.club small { display: block; margin-top: 4px; font: 500 11px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.top nav { display: flex; gap: 22px; flex-wrap: wrap; font-weight: 500; }
+.top nav a { color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
+.top nav a:hover { border-color: var(--ochre); }
+
+.hero { padding: 34px 0 30px; margin: 0 0 26px; border-bottom: 1px solid var(--line);
+  background-image: repeating-radial-gradient(ellipse 60% 90% at 88% 30%, transparent 0 22px, rgba(95, 122, 79, .22) 22px 23px); }
+.sections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0; border-top: 1px solid var(--ink); border-left: 1px solid var(--line); }
+.sections a { display: grid; gap: 4px; height: 100%; padding: 18px 20px 20px; color: var(--ink); text-decoration: none; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
+.sections a:hover { background: #fbf3df; }
+.sections .no { font: 700 13px var(--serif); font-style: italic; color: var(--ochre); }
+.sections strong { font: 700 23px/1.2 var(--serif); }
+.sections .what { font-size: 15px; color: #4b5a50; }
+
+.sheet { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--ink); padding: 26px 30px 30px; }
+.prose p { max-width: 74ch; }
+.crumbs { margin: 0 0 12px; font-size: 14px; color: var(--dim); }
+.crumbs a { color: var(--dim); }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; padding: 0; list-style: none; }
+.picks a { display: block; padding: 6px 14px; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 15px; background: var(--card); }
+.picks a:hover, .picks .on a { background: var(--ink); color: var(--paper); }
+.doc { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--moss); padding: 18px 24px 22px; margin: 0; overflow-wrap: anywhere; }
+pre.doc { font: 14px/1.5 var(--mono); white-space: pre-wrap; }
+.doc h2:first-child, .doc h3:first-child { margin-top: 0; }
+.refused { background: #fbeee6; border: 1px solid #e3b79c; border-left: 4px solid #b9461f; padding: 14px 20px; margin: 0; }
+.swatch { display: inline-block; width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); margin: 6px 8px 0 0; }
+.badge { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 34px var(--serif); margin: 0 0 8px; }
+.card { max-width: 520px; padding: 22px 24px; background: var(--card); border: 1px solid var(--ink); box-shadow: 6px 6px 0 var(--line); }
+.card .stamp { float: right; width: 64px; height: 76px; border: 2px dashed var(--ochre); display: grid; place-items: center; font: 700 12px var(--sans); color: var(--ochre); text-transform: uppercase; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; font: 13px var(--mono); }
+.thumbs a { display: block; padding: 6px 10px; border: 1px dashed var(--moss); color: var(--ink); text-decoration: none; background: var(--card); }
+
+form.strip { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0 22px; padding: 16px 20px; background: #ece7d8; border: 1px solid var(--line); }
+form.strip label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #3d4f43; }
+input[type=text], input[type=file] { font: 15px var(--sans); color: var(--ink); background: var(--card); border: 1px solid var(--ink); border-radius: 4px; padding: 8px 10px; min-width: 240px; }
+.button { font: 600 15px var(--sans); background: var(--ink); color: var(--paper); border: 0; border-radius: 4px; padding: 10px 20px; cursor: pointer; text-decoration: none; }
+.button:hover { background: var(--ochre); }
+table { border-collapse: collapse; margin: 16px 0; width: 100%; max-width: 860px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+th { white-space: nowrap; font-weight: 600; }
+.small { font-size: 14px; color: var(--dim); }
+.labnote { margin: 30px 0 0; padding: 12px 16px; border: 1px dashed var(--moss); font-size: 14px; color: #4b5a50; background: rgba(95, 122, 79, .07); }
+.foot { width: min(1060px, 100% - 40px); margin: 0 auto; padding: 16px 0 28px; border-top: 1px solid var(--ink); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--dim); }

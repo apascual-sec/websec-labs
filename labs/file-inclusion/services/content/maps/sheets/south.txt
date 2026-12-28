@@ -1,0 +1,9 @@
+   SOUTH SHEET                                  1 square = 1 km
+
+   ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~   the river
+     .                       .
+      .    o   o   o          .     o  birch wood
+       .     o   o   o         .
+        . . . . . . . .  [H] Birchwood
+                       .
+     (  tarn  )         . . . . . to the pass

@@ -1,0 +1,8 @@
+BROWSERS
+
+Source: the User-Agent of every line of /var/log/cairn/access.log
+
+Firefox    41 %
+Safari     33 %
+Chrome     22 %
+other       4 %   (one of them calls itself "curl")

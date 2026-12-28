@@ -1,78 +1,76 @@
 #!/bin/bash
-set -e
+# Cairn start-up: deal the flags, give every section its folder, its account and its key,
+# put the web server in front of the twelve section programs and start everything.
+set -euo pipefail
 
-# ---- flags -----------------------------------------------------------------
-# Flags are random per container: generated on the first start and kept across
-# restarts (docker compose down + up gives you a fresh set). Pin any of them with
-# F_<SLUG> in docker-compose.yml. Plain values only go where a lab hands them out;
-# the submit form just gets their SHA-256 (/var/lib/websec/hashes.json).
-FLAG_PREFIX=inclusio
-FLAG_SLUGS="load download lang docs render audit plugins theme"
-STATE=/var/lib/websec
-SEED="$STATE/.seed"                       # root-only copy of the plain values
-mkdir -p /flags "$STATE/flags" "$SEED"
-chmod 755 /flags "$STATE" "$STATE/flags"
-chmod 700 "$SEED"
-declare -A FLAG
-hashes=""
-for slug in $FLAG_SLUGS; do
-    var="F_${slug^^}"
-    val="${!var:-}"
-    [ -n "$val" ] || val="$(cat "$SEED/$slug" 2>/dev/null || true)"
-    [ -n "$val" ] || val="FLAG{${FLAG_PREFIX}_$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')}"
-    printf '%s' "$val" > "$SEED/$slug"
-    chmod 600 "$SEED/$slug"
-    FLAG[$slug]="$val"
-    hashes+="${hashes:+,}\"$slug\":\"$(printf '%s' "$val" | sha256sum | cut -d' ' -f1)\""
-    unset "$var"                          # keep plain flags out of Apache's environment
+. /opt/websec/lab-init.sh
+. /opt/websec/client-init.sh
+
+SECTIONS=(guide maps lang huts gear news stats badges photos themes notices postcards)
+websec_flags file-inclusion app lfi "${SECTIONS[@]}"
+
+# The web server passes each section's address to the program of that section, and keeps a
+# log of every request in a file of its own.
+proxy=""
+port=8262
+for section in "${SECTIONS[@]}"; do
+    proxy+="    ProxyPass /$section http://127.0.0.1:$port/$section"$'\n'
+    port=$((port + 1))
 done
-printf '{%s}\n' "$hashes" > "$STATE/hashes.json"
-chmod 644 "$STATE/hashes.json"
+WEB_VHOST_EXTRA="    ProxyPreserveHost On
+    ProxyTimeout 40
+$proxy    CustomLog /var/log/cairn/access.log combined"
+a2enmod -q proxy proxy_http
+client_setup file-inclusion Cairn 8260 8261
 
-# A flag the player has to read from disk (code execution / file read).
-file_flag ()     { printf '%s\n' "${FLAG[$1]}" > "/flags/$1.flag";       chmod 644 "/flags/$1.flag"; }
-# A flag the lab's own endpoint prints once it's reached the right way.
-endpoint_flag () { printf '%s\n' "${FLAG[$1]}" > "$STATE/flags/$1.flag"; chmod 644 "$STATE/flags/$1.flag"; }
+# The log starts empty on every start, so a line that broke it is gone after a restart.
+# Only the statistics section can read it.
+rm -rf /var/log/cairn /var/lib/cairn
+install -d -o root -g ca_stats -m 0750 /var/log/cairn
+: > /var/log/cairn/access.log
+chown root:ca_stats /var/log/cairn/access.log
+chmod 0640 /var/log/cairn/access.log
+install -d -m 0755 /var/lib/cairn
+install -d -o ca_badges -g ca_badges -m 0700 /var/lib/cairn/sessions
 
-# Read-only labs: the flag is a file the inclusion has to reach.
-for slug in load download lang docs; do file_flag "$slug"; done
+# One folder, one account, one key and one program per section: a section that is talked
+# into running a command can read its own key and nobody else's.
+install -d -m 0755 /srv/cairn
+port=8262
+for section in "${SECTIONS[@]}"; do
+    user="ca_$section"
+    home="/srv/cairn/$section"
+    flag="${FLAG[$section]}"
+    rm -rf "$home"
+    install -d -m 0700 "$home"
+    cp -R "/opt/lab/services/content/$section/." "$home/"
 
-# Template Gallery: the flag sits in a PHP config that include() executes, so the player
-# has to read its source (php://filter) instead.
-cat > /var/www/html/render/config.php <<CFG
-<?php
-// Internal configuration for the template engine — not meant to be exposed.
-// include() executes this file, so the value below never reaches the page.
-\$config = [
-    'cache_dir' => '/tmp/tpl',
-    'db_user'   => 'render',
-    'db_pass'   => 'r3nder-pool',
-    'flag'      => '${FLAG[render]}',
-];
-CFG
-chown www-data:www-data /var/www/html/render/config.php
+    case "$section" in
+        guide|maps|lang|huts|gear)
+            printf '%s\n' "$flag" > "$home/secret.txt" ;;
+        news)
+            sed -i "s/@KEY@/$flag/" "$home/config.php" ;;
+        *)  # a name nobody can guess, and the same one after a restart
+            printf '%s\n' "$flag" > "$home/key-$(printf '%s' "$flag" | sha256sum | cut -c1-12).txt" ;;
+    esac
+    case "$section" in photos|postcards) install -d -m 0700 "$home/uploads" ;; esac
+    chown -R "$user:$user" "$home"
 
-# The two RCE labs read their flag from the process environment, so the only way to
-# get them is to actually run a command (echo $RCE_FLAG / echo $RFI_FLAG).
-export RCE_FLAG="${FLAG[plugins]}" RFI_FLAG="${FLAG[theme]}"
+    settings=(-d display_errors=1 -d html_errors=1 -d error_reporting=E_ALL -d log_errors=0 -d expose_php=0
+              -d max_execution_time=15 -d default_socket_timeout=4 -d register_argc_argv=0
+              -d upload_max_filesize=512K -d post_max_size=1M -d allow_url_include=0)
+    case "$section" in themes|notices) settings+=(-d allow_url_include=1) ;; esac
+    (
+        cd "$home"
+        while true; do
+            runuser -u "$user" -- env FEATURE="$section" PHP_CLI_SERVER_WORKERS=2 \
+                php "${settings[@]}" -S "127.0.0.1:$port" /opt/lab/services/site.php \
+                >> "/var/log/cairn-$section.log" 2>&1 || true
+            sleep 1
+        done
+    ) &
+    port=$((port + 1))
+done
 
-# Debian locks /var/log/apache2 to root:adm (0750); the PHP user (www-data) must be able
-# to read the logs for the read-log and log-poisoning labs. Loosen it for the lab only.
-mkdir -p /var/log/apache2
-chmod 755 /var/log/apache2
-
-# Seed the audit lab's log with a leaked session token.
-cat > /var/log/apache2/audit.log <<LOG
-10.0.0.9 - - [21/Nov/2026:09:41:02 +0000] "GET /assets/app.js HTTP/1.1" 200 1810 "-" "Mozilla/5.0"
-10.0.0.9 - admin [21/Nov/2026:09:41:17 +0000] "GET /login?user=admin&token=${FLAG[audit]} HTTP/1.1" 302 0 "-" "curl/8.4.0"
-10.0.0.9 - - [21/Nov/2026:09:41:20 +0000] "GET /dashboard HTTP/1.1" 200 2044 "-" "Mozilla/5.0"
-LOG
-
-# php:8.2-apache ships access.log as a symlink to /dev/stdout. That sends logs to
-# the container's stdout and makes the file unreadable via LFI, which breaks the
-# log-poisoning lab. Replace it with a real file Apache can append to and PHP can read.
-rm -f /var/log/apache2/access.log
-touch /var/log/apache2/access.log
-chmod 644 /var/log/apache2/*.log
-
+echo "[file-inclusion] Cairn on $APP_URL, exploit server on $EXPLOIT_URL"
 exec apache2-foreground

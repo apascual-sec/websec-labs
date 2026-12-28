@@ -1,0 +1,11 @@
+   NORTH SHEET                                  1 square = 1 km
+
+        ^ ^            . . . . path
+      ^  ^  ^          ~ ~ ~ ~ stream
+    ^   /\    ^        [H]     hut
+       /  \  . . . .
+   ~ ~/ 912\ ~ ~ ~   .
+     /      \     ~    .  [H] Corrie
+    /________\      ~    .
+   . . . . . . . . . ~ . .
+                       ~ ~ ~ ~ ~ ~   to the harbour
