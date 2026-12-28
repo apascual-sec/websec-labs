@@ -315,6 +315,20 @@ services:
     networks: [open-redirect]
     depends_on: [hub]
 
+  # ---- NoSQL injection: Sawhorse (app on 8380; MongoDB runs inside the container) ----------
+  nosql-injection:
+    build:
+      context: .
+      dockerfile: labs/nosql-injection/Dockerfile
+    image: websec-labs/nosql-injection
+    init: true
+    ports:
+      - "127.0.0.1:8380:8380"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [nosql-injection]
+    depends_on: [hub]
+
 networks:
   sql-injection:
   xss:
@@ -335,6 +349,7 @@ networks:
   deserialization:
   type-juggling:
   open-redirect:
+  nosql-injection:
 
 volumes:
   registry:

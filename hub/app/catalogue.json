@@ -1,7 +1,6 @@
 {
   "classic": [],
   "planned": [
-    "NoSQL injection",
     "OAuth and OpenID Connect",
     "GraphQL",
     "WebSockets",

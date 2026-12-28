@@ -39,6 +39,7 @@ keeps your progress, checks your flags and, if you want them, gives hints.
 | [Insecure deserialization](labs/deserialization) | **The Cloakroom**, a theatre cloakroom that runs on tickets. Changing the data and its type, a reference, `__toString`, `__destruct` and `__wakeup`, a chain across two classes, a signature with the sample key, and a filter that runs after `serialize()`: first to flip a flag, then to smuggle an object. | 10 | http://127.0.0.1:8320 |
 | [PHP type juggling](labs/type-juggling) | **Close Enough**, a quiz machine that marks generously. A boolean in JSON, a code that was never sent, magic hashes, a number spelled another way, a regular expression and a newline, `extract()`, bcrypt's 72 bytes, a real MD5 collision and a signature compared with `==`. | 9 | http://127.0.0.1:8340 |
 | [Open redirect](labs/open-redirect) | **Usher**, one sign-in for the sites of a small theatre. Eight doors that hand a signed-in visitor on with a ticket: no check, a slash, a backslash, a mention of the site, its address as a prefix, a tab, two URL parsers that disagree, and a chain of two redirects. | 8 | http://127.0.0.1:8360 |
+| [NoSQL injection](labs/nosql-injection) | **Sawhorse**, the members' site of a tool library, on MongoDB. Operators in the address, in a form and in JSON, a guard that only reads text, a query glued together as JSON, a reset token read with `$regex`, update operators, errors that quote data, a pipeline that reads the collection next door, `$where` with and without anything to see, and a final that needs a field nobody mentioned. | 12 | http://127.0.0.1:8380 |
 
 The hub is at **http://127.0.0.1:8000**.
 
@@ -115,6 +116,7 @@ Everything is published on `127.0.0.1` only.
 | 8320 | Insecure deserialization |
 | 8340 | PHP type juggling |
 | 8360, 8361 | Open redirect: app and exploit server |
+| 8380 | NoSQL injection |
 
 In the client-side labs the application is `127.0.0.1` and the exploit server is `localhost`.
 That is deliberate: for a browser they are two different sites, exactly like two domains. Use the
@@ -157,7 +159,7 @@ websec-labs/
 ├── labs/
 │   ├── sql-injection/        lab.json, Dockerfile, app/, db/, reference/, tests/solve.py
 │   ├── xss/  csrf/  cors/  open-redirect/    with a victim's browser
-│   ├── ssrf/  xxe/  ssti/    server-side: with services of their own inside the lab
+│   ├── ssrf/  xxe/  ssti/  nosql-injection/    server-side: with services of their own inside the lab
 │   ├── command-injection/  file-inclusion/  file-upload/  deserialization/    one program and one system user per challenge
 │   └── idor/  access-control/  jwt/  authentication/  business-logic/  info-disclosure/  type-juggling/
 ├── tests/                    run.py and the small HTTP client the solvers share
@@ -169,8 +171,7 @@ files and needs nothing else to list a new lab.
 
 ## Roadmap
 
-One lab per common web vulnerability, same format every time. Next: NoSQL injection, GraphQL, OAuth, request smuggling and
-cache poisoning.
+One lab per common web vulnerability, same format every time. Next: GraphQL, OAuth, request smuggling and cache poisoning.
 
 ## License and disclaimer
 
