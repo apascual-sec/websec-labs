@@ -1,0 +1,33 @@
+/* Thockwell Trade. The portal predates the shop redesign and nobody has asked for a new one. */
+body { margin: 0; background: #e9ecef; color: #222; font: 13px/1.5 Verdana, Geneva, Tahoma, sans-serif; }
+.inner { width: 940px; max-width: 94%; margin: 0 auto; }
+a { color: #0b5cab; }
+a:visited { color: #5b3a94; }
+#header { background: #2f3b4a; background: linear-gradient(#3d4b5c, #263240); border-bottom: 3px solid #e2a03a; }
+#header .inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+#brand { color: #fff; font: bold 20px Georgia, "Times New Roman", serif; text-decoration: none; padding: 14px 0; }
+#brand span { color: #e2a03a; font-style: italic; }
+#nav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+#nav a { display: block; color: #dfe6ee; text-decoration: none; padding: 16px 13px; }
+#nav a:hover { background: #1c2631; color: #fff; }
+#content { background: #fff; border: 1px solid #c9cfd6; border-top: 0; padding: 18px 22px 26px; box-sizing: border-box; }
+h1 { font: normal 22px Georgia, "Times New Roman", serif; color: #263240; margin: 4px 0 12px; border-bottom: 1px solid #d5dae0; padding-bottom: 8px; }
+h2 { font-size: 14px; margin: 0 0 10px; color: #263240; }
+.columns { display: flex; gap: 18px; flex-wrap: wrap; }
+.box { flex: 1 1 380px; background: #f6f8fa; border: 1px solid #d5dae0; padding: 14px 16px; box-sizing: border-box; }
+table.data { border-collapse: collapse; width: 100%; background: #fff; }
+table.data th { background: #dde3ea; text-align: left; border: 1px solid #c3cad2; padding: 6px 9px; }
+table.data td { border: 1px solid #d5dae0; padding: 6px 9px; word-break: break-word; }
+table.data tr:nth-child(odd) td { background: #f8f9fb; }
+table.wide { margin: 12px 0 16px; }
+label { display: block; font-weight: bold; margin: 10px 0 3px; }
+input[type="text"], input[type="password"] { width: 100%; box-sizing: border-box; padding: 5px 6px; border: 1px solid #aeb6bf; font: inherit; }
+.button { display: inline-block; margin-top: 12px; padding: 6px 14px; font: bold 12px Verdana, Geneva, sans-serif; color: #fff; text-decoration: none; cursor: pointer; background: #3b78b5; background: linear-gradient(#4f8fd0, #2f69a3); border: 1px solid #25588c; border-radius: 3px; }
+.button:visited { color: #fff; }
+.msg { padding: 8px 11px; border: 1px solid; margin: 0 0 10px; }
+.msg.error { background: #fdecea; border-color: #e3a59f; color: #8a1f17; }
+.small { font-size: 11px; color: #666; margin: 10px 0 0; }
+#tabs { margin: 0; }
+#tabs a { display: inline-block; padding: 6px 12px; margin-right: 3px; background: #eef1f4; border: 1px solid #c9cfd6; border-bottom: 0; text-decoration: none; color: #333; }
+#tabs a.on { background: #fff; font-weight: bold; position: relative; top: 1px; }
+#footer { font-size: 11px; color: #6b7480; padding: 12px 0 30px; }

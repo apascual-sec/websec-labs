@@ -1,0 +1,160 @@
+{
+  "id": "sql-injection",
+  "order": 10,
+  "title": "SQL injection",
+  "flag_prefix": "sqli",
+  "app": "Thockwell",
+  "app_kind": "an online keyboard shop",
+  "summary": "A complete shop where twelve ordinary features build their queries by gluing text together: a login, a search box, a sort menu, a sign-up form, a cookie, a header, a JSON API and a reseller portal that ends in a shell.",
+  "stack": ["PHP 8.3", "Apache", "MariaDB", "PostgreSQL"],
+  "compose": "sql-injection",
+  "services": [
+    {"name": "Thockwell shop", "url": "http://127.0.0.1:8110"},
+    {"name": "Trade portal", "url": "http://127.0.0.1:8111"}
+  ],
+  "brief": [
+    "Thockwell Supply Co. sells keycaps, switches and keyboard kits. The storefront was put together quickly by a small team. Each feature talks to its own database, and most of them build their SQL by joining strings.",
+    "Twelve of those features leak. Each one guards a single flag: the first is a login you can talk your way past, the last is an old reseller portal where the injection ends in a shell on the server."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8110 (the shop) and 127.0.0.1:8111 (the trade portal).",
+    "Flags look like FLAG{sqli_xxxxxxxx} and are dealt again for every new container.",
+    "No password guessing is needed anywhere. Tools such as sqlmap are fine, once you can do the same by hand.",
+    "Broke something? `docker compose restart sql-injection sql-injection-trade` puts the shop back as it was. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "staff-signin", "tier": "easy", "points": 100,
+      "title": "Staff sign-in", "where": "/staff/login",
+      "objective": "Get into the back office as a manager and read the notice that only managers can see.",
+      "hints": [
+        "Type a single quote as the username and compare the answer with an ordinary wrong password. One of the two is not a login error.",
+        "The username ends up inside the WHERE clause of the login query. Close its quote and you decide what the rest of the condition says; a comment gets rid of the password check.",
+        "Getting in is not the same as getting in as the right person: a condition that is true for every row hands you the first row of the table. Make it true only for the account you want. Once inside, the back office tells you which roles exist."
+      ],
+      "technique": "Authentication bypass", "ref": "#auth-bypass"
+    },
+    {
+      "id": "search", "tier": "easy", "points": 100,
+      "title": "Product search", "where": "/search?q=tactile",
+      "objective": "The search box reads from a database that holds more than products. Find the promo code reserved for staff purchases.",
+      "hints": [
+        "Search for a name with a quote in it. A page that only breaks when the quote is unbalanced is passing your text to the database.",
+        "The results are the rows of a query, printed as product tiles. Rows you append with UNION get printed too. First work out how many columns the original query returns, and which of them reach the page.",
+        "You do not know the table names and you do not have to guess them: information_schema lists the tables and columns of the current database."
+      ],
+      "technique": "UNION-based extraction", "ref": "#quick-recipe"
+    },
+    {
+      "id": "stock-badge", "tier": "easy", "points": 100,
+      "title": "Stock badge", "where": "/product?id=1",
+      "objective": "Every product page carries a stock badge. Use it to read the password Thockwell uses on a supplier's ordering portal.",
+      "hints": [
+        "The id in the address is used twice: once to load the product and once to look up its stock. Add something after the number and watch the badge, not the rest of the page.",
+        "The badge never prints query results, only whether the item is in stock. When the lookup fails it prints the database's own error message instead, and an error message can be made to contain data.",
+        "Some MariaDB functions complain about a malformed argument by quoting it back; the XML ones are the usual choice. Hand one of them a subquery. The message stops at 32 characters, so read long values in slices."
+      ],
+      "technique": "Error-based extraction", "ref": "#error-based"
+    },
+    {
+      "id": "handle-check", "tier": "medium", "points": 200,
+      "title": "Username availability", "where": "/account/register",
+      "objective": "The sign-up form checks usernames as you type. Recover the API key of the member called admin.",
+      "hints": [
+        "Type a username with the network tab open. The form asks an endpoint that answers with a single true or false.",
+        "A yes or no is enough to read anything. Ask a question about the data that is either true or false, such as whether the first character of the key comes after m. Every request buys you one bit.",
+        "Twenty characters at seven requests each is a job for a script, not for a browser. Find the length first, then binary-search each character. The key is a column of the same table the check reads."
+      ],
+      "technique": "Boolean-based blind", "ref": "#boolean"
+    },
+    {
+      "id": "visitor-cookie", "tier": "medium", "points": 200,
+      "title": "Visitor cookie", "where": "/",
+      "objective": "Thockwell recognises returning visitors with a cookie. The analytics database behind it also stores the secrets shared with ad partners: get the postback secret of the partner called clickhaus.",
+      "hints": [
+        "Look at the cookies the shop sets on your first visit. One of them is looked up in a database on every page, and nothing on the page depends on the answer.",
+        "No output, no error, no visible difference. The one thing left to measure is how long the page takes: make the database wait when a condition is true.",
+        "A sleep that runs once per row multiplies your delay, so put it where it is evaluated a single time. Spaces and semicolons inside a cookie have to be URL-encoded. The table you want is ad_partners."
+      ],
+      "technique": "Time-based blind", "ref": "#time-based"
+    },
+    {
+      "id": "sort", "tier": "medium", "points": 200,
+      "title": "Sort by", "where": "/shop?cat=switches&sort=price",
+      "objective": "Category pages can be sorted. The same database holds the store settings: read the value of payments.webhook_secret.",
+      "hints": [
+        "Look at what the Sort by menu sends. It is not a keyword that the server translates into something safe.",
+        "What you send becomes the ORDER BY clause. A UNION is not allowed there and nothing extra gets printed, but ORDER BY accepts an expression, and the order of the products is something you can see.",
+        "Sort by one column when a condition holds and by another when it does not. The first product on the page then tells you one bit. The settings are in a table called settings, with columns k and v."
+      ],
+      "technique": "Injection in ORDER BY", "ref": "#order-by"
+    },
+    {
+      "id": "signup", "tier": "medium", "points": 200,
+      "title": "Sign-up form", "where": "/account/register",
+      "objective": "Insider is an invite-only tier with a page of its own. Create an account that belongs to it and read the unlock code of the next drop.",
+      "hints": [
+        "The form has four fields. Three are text you type. The fourth is a menu, and whoever wrote the server assumed only its own options could arrive.",
+        "That value is written into an INSERT, in the middle of other values. Close its quote and you supply the values that come after it yourself; a comment removes the ones the application meant to write.",
+        "You cannot see the INSERT, but your account page shows what was stored. Add one value of your own, sign in, and look at your tier."
+      ],
+      "technique": "Injection in INSERT", "ref": "#insert-update"
+    },
+    {
+      "id": "order-tracker", "tier": "medium", "points": 200,
+      "title": "Order tracker", "where": "/track?ref=TW-10482",
+      "objective": "The order tracker sits behind an input filter. Get past it and recover the password Thockwell uses on the SwiftParcel carrier portal.",
+      "hints": [
+        "The page prints the reference it actually searched for. Compare it with what you sent: some input is refused outright, some quietly disappears.",
+        "Blanks are refused, but MariaDB accepts other things between two words. The words that disappear are deleted once, in a single pass.",
+        "A word deleted from the middle of another word leaves that other word behind. The filter also bites table and column names that happen to contain the same letters, so check what arrives."
+      ],
+      "technique": "Filter bypass", "ref": "#waf-filter-evasion"
+    },
+    {
+      "id": "my-orders", "tier": "hard", "points": 300,
+      "title": "My orders", "where": "/account/orders",
+      "objective": "Somewhere in the orders database there is a 500 euro gift card that was never assigned to anyone. Find its code.",
+      "hints": [
+        "Nothing you type on the My orders page reaches the database. Something you typed earlier does.",
+        "The sign-up form stores your username safely. Later, another page reads it back and builds a query with it, trusting it because it came from the database. Register a username with a quote in it and visit your pages.",
+        "Usernames are unique, so every attempt needs a new account. Orders are printed as a table with four columns, and whatever your username appends to that query is printed with them."
+      ],
+      "technique": "Second-order injection", "ref": "#second-order"
+    },
+    {
+      "id": "shop-pulse", "tier": "hard", "points": 300,
+      "title": "Shop pulse", "where": "/pulse",
+      "objective": "The Shop pulse page is fed by a traffic database, which also keeps the share links of internal dashboards. Get the share token of the weekly board pack.",
+      "hints": [
+        "Shop pulse knows which page you were on and which browser you used. Ask where it got them, and which of the two is entirely under your control.",
+        "Your browser's User-Agent is written into an INSERT on every page view. When that statement breaks, your visit silently goes missing from the list. That is your signal.",
+        "An INSERT can carry several rows. Close the row the application started and add one of your own, in which the column Shop pulse prints is a subquery. The table is called dashboards."
+      ],
+      "technique": "Injection through a header", "ref": "#headers-cookies-json"
+    },
+    {
+      "id": "pickup-api", "tier": "hard", "points": 300,
+      "title": "Store pickup", "where": "/product?id=1",
+      "objective": "The Check store pickup button talks to the warehouse system. Read the secret of the API client called pickup-kiosk.",
+      "hints": [
+        "Press the button with the network tab open. The request is JSON, and the warehouse is not the same system as the shop.",
+        "Break the request and read the error that comes back: its wording tells you which database engine you are talking to. The functions and tricks you have used so far belong to a different one.",
+        "This engine is strict about types and says exactly which value it could not convert. Ask it to turn a piece of text into a number. The table is api_clients."
+      ],
+      "technique": "A different engine: PostgreSQL", "ref": "#postgresql"
+    },
+    {
+      "id": "trade-portal", "tier": "final", "points": 500, "service": 1,
+      "title": "Trade portal", "where": "/",
+      "objective": "Thockwell Trade is an older system on a server of its own. Get a shell on that server and read /flag.txt. The database cannot read that file for you.",
+      "hints": [
+        "Price lists are public. One of the things you can do with a price list carries a number in its address.",
+        "Once you can run queries, check what the database account may do besides reading tables. Notice also that the CSV export is written by the database server itself, into a folder the web server publishes.",
+        "A database that reads files can tell you where the web root is: Apache's site configuration says so. A database that writes files there can write a script, and that script runs as the web user."
+      ],
+      "technique": "From injection to a shell", "ref": "#to-a-shell"
+    }
+  ]
+}
