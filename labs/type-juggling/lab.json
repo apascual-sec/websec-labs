@@ -1,0 +1,170 @@
+{
+  "id": "type-juggling",
+  "order": 180,
+  "title": "PHP type juggling",
+  "flag_prefix": "juggle",
+  "app": "Close Enough",
+  "app_kind": "a quiz machine that marks generously",
+  "summary": "Nine rounds with answers you cannot know and comparisons that forgive too much: a boolean in JSON, a code that was never sent, magic hashes, a number written another way, a regular expression and a newline, extract(), bcrypt's 72 bytes, a real MD5 collision, and a signature compared with ==.",
+  "stack": [
+    "PHP 8.3",
+    "Apache"
+  ],
+  "compose": "type-juggling",
+  "services": [
+    {
+      "name": "Close Enough",
+      "url": "http://127.0.0.1:8340"
+    }
+  ],
+  "brief": [
+    "Close Enough is a quiz show. Every round asks for an answer you have no way of knowing: a word in a sealed envelope, a code that was texted to somebody else, the producer's password.",
+    "The machine that marks the answers is written in PHP, and it shows its code under every question. You do not need the right answer. You need an answer the code takes for the right one."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8340. /about says how to send an answer and which types you can send.",
+    "Flags look like FLAG{juggle_xxxxxxxx} and are dealt again for every new container.",
+    "The machine runs PHP 8.3. Some tricks from older write-ups do not work any more (0 == \"abc\" is false now), and the rounds only use what still does.",
+    "Every round shows its code. secret() is something only the studio knows, prize() is the flag.",
+    "Answers are POSTed to /round/<name>. With the header Accept: application/json the host answers in JSON.",
+    "Only the last round needs a script: a few thousand requests."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "truth",
+      "tier": "easy",
+      "points": 100,
+      "title": "The secret word",
+      "where": "/round/truth",
+      "objective": "The answer is a word in a sealed envelope, compared with ==. Answers are sent as JSON. Win the round without knowing the word.",
+      "hints": [
+        "A form field is always text. JSON is not: it can carry numbers, true, false and null, and the code compares whatever arrives.",
+        "With == a boolean is compared with the other side turned into a boolean. Every word that is not empty is true.",
+        "curl -s http://127.0.0.1:8340/round/truth -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{\"answer\": true}'"
+      ],
+      "technique": "Loose comparison with a boolean sent in JSON",
+      "ref": "#loose"
+    },
+    {
+      "id": "nothing",
+      "tier": "easy",
+      "points": 100,
+      "title": "Phone a friend",
+      "where": "/round/nothing",
+      "objective": "The code was texted to a friend who does not exist: nobody has phoned anybody, so no code was ever sent. The form wants six digits. Read out the code.",
+      "hints": [
+        "Read the code of the round: what is $texted when no code was sent? And what does == say about nothing and nothing?",
+        "null == \"\" is true. The six digits are demanded by the form in your browser, not by the server.",
+        "curl -s http://127.0.0.1:8340/round/nothing -H 'Accept: application/json' -d 'code='"
+      ],
+      "technique": "Comparing with a value that was never set: null == \"\"",
+      "ref": "#loose"
+    },
+    {
+      "id": "magic",
+      "tier": "medium",
+      "points": 200,
+      "title": "The lost answer",
+      "where": "/round/magic",
+      "objective": "Only the MD5 of the answer is known: 0e462097431906509019562988736854. The answer everybody finds for it is refused. Give another answer that is marked correct.",
+      "hints": [
+        "Look at the shape of that MD5: a zero, the letter e, and nothing but digits after it.",
+        "A text like 0e123 is a number for ==: zero times ten to the power of 123. Two texts of that shape are both zero, so they are equal. Words whose MD5 has that shape are known as magic hashes.",
+        "QNKCDZO has the MD5 0e830400451993494058024219903391. So has 0e215962017, in its own way."
+      ],
+      "technique": "Magic hashes: 0e… == 0e…",
+      "ref": "#magic-hashes"
+    },
+    {
+      "id": "numbers",
+      "tier": "medium",
+      "points": 200,
+      "title": "Seats in the studio",
+      "where": "/round/numbers",
+      "objective": "The answer is 1000, and nothing with \"1000\" in it is accepted. Give the right answer anyway.",
+      "hints": [
+        "The refusal looks at the characters. The marking, with ==, looks at the number.",
+        "The same number can be written with other characters: with an exponent, or as a decimal so close that it rounds.",
+        "answer=1e3"
+      ],
+      "technique": "Numeric strings: one number, many spellings",
+      "ref": "#numbers"
+    },
+    {
+      "id": "regex",
+      "tier": "medium",
+      "points": 200,
+      "title": "Stage names",
+      "where": "/round/regex",
+      "objective": "Stage names are small letters only, checked with a regular expression, and \"host\" is taken. Get a badge that says host.",
+      "hints": [
+        "The name you send has to pass /^[a-z]+$/ and be different from host. The badge printer then trims it.",
+        "$ does not mean the end of the text. It also matches just before a newline at the very end.",
+        "curl -s http://127.0.0.1:8340/round/regex -H 'Accept: application/json' --data-urlencode $'name=host\\n'"
+      ],
+      "technique": "A pattern anchored with $: a trailing newline gets through",
+      "ref": "#patterns"
+    },
+    {
+      "id": "extract",
+      "tier": "medium",
+      "points": 200,
+      "title": "A new answer every time",
+      "where": "/round/extract",
+      "objective": "The right answer is sixteen random characters, drawn again for every request, and compared with ===. Give the right answer.",
+      "hints": [
+        "Nothing is loose in the comparison. Look at the two lines before it.",
+        "extract() makes a variable out of every field of the request. Nothing stops a field from having the name of a variable that already exists.",
+        "answer=x&correct=x"
+      ],
+      "technique": "Overwriting variables with extract()",
+      "ref": "#variables"
+    },
+    {
+      "id": "bcrypt",
+      "tier": "hard",
+      "points": 300,
+      "title": "The producer's door",
+      "where": "/round/bcrypt",
+      "objective": "The producer's password is long and random after its first eight characters, which everybody knows: studio8-. It is hashed with bcrypt, with a 64-character pepper in front. Open the door.",
+      "hints": [
+        "Nothing is compared loosely here, and password_verify() is the right function. The mistake is in what is given to it. Count the bytes.",
+        "bcrypt reads the first 72 bytes of what it is given and ignores the rest. The pepper takes 64 of them.",
+        "Only eight characters of the password are ever hashed, and you know them: password=studio8-anything"
+      ],
+      "technique": "bcrypt stops at 72 bytes",
+      "ref": "#hashes"
+    },
+    {
+      "id": "collision",
+      "tier": "hard",
+      "points": 300,
+      "title": "The tie-break",
+      "where": "/round/collision",
+      "objective": "Two different entries with the same MD5, compared with === on both sides. No juggling will do: you need two different texts that really have the same MD5.",
+      "hints": [
+        "Arrays do not help in PHP 8: md5() of an array is an error, not null. The hashes really have to be equal.",
+        "MD5 has been broken since 2004: pairs of different messages with the same MD5 are public. Search for \"md5 collision d131dd02c5e6eec4\".",
+        "The two 128-byte blocks of Wang and Yu both hash to 79054025255fb1a26e4bc422aef54eb4. They are in the solutions, in hexadecimal: send them as one and two."
+      ],
+      "technique": "A real MD5 collision, where === closed the door on juggling",
+      "ref": "#hashes"
+    },
+    {
+      "id": "jackpot",
+      "tier": "final",
+      "points": 500,
+      "title": "The jackpot",
+      "where": "/round/jackpot",
+      "objective": "A winning ticket is a number of your choice and its signature: the first eight characters of an HMAC made with a key that never leaves the studio. You cannot sign. Hand in a winning ticket.",
+      "hints": [
+        "The key is safe and the HMAC is sound. The comparison is ==, between eight hexadecimal characters and whatever you send.",
+        "Every now and then eight hexadecimal characters look like a number: 0e followed by six digits. That is zero. You cannot choose the signature, but you choose the number being signed, as often as you like.",
+        "Send signature=0 with number=1, 2, 3… until the host says yes: about one ticket in four thousand has a signature that reads as zero. for n in $(seq 1 40000); do curl -s http://127.0.0.1:8340/round/jackpot -H 'Accept: application/json' -d \"number=$n&signature=0\" | grep FLAG && break; done"
+      ],
+      "technique": "A truncated signature compared with ==: brute-forcing a zero",
+      "ref": "#signatures"
+    }
+  ]
+}

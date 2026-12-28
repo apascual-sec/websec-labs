@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHP type juggling — Reference</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#0f1620; --panel2:#0c121b; --code:#070b11;
+  --border:#1c2838; --text:#c9d4df; --muted:#7f8c9b; --soft:#9fb0c0;
+  --accent:#2bd4a0; --accent-d:#1f8f5f; --amber:#e0a54a; --blue:#6cb6ff;
+  --sidebar:272px;
+}
+body.light{
+  --bg:#f5f7fa; --panel:#ffffff; --panel2:#eef1f5; --code:#f4f6f9;
+  --border:#d7dde4; --text:#1b232b; --muted:#5a6672; --soft:#36424e;
+  --accent:#0f8f5f; --accent-d:#0f8f5f; --amber:#b5771a; --blue:#1769c0;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+
+#sidebar{position:fixed;top:0;left:0;width:var(--sidebar);height:100vh;overflow-y:auto;
+  background:var(--panel2);border-right:1px solid var(--border);padding:16px 14px 40px;}
+#sidebar .brand{font-weight:700;font-size:16px;color:var(--text);margin:2px 6px}
+#sidebar .brand span{color:var(--accent)}
+#sidebar .tag{display:block;color:var(--muted);font-size:11px;margin:0 6px 12px}
+.toolbar{display:flex;gap:6px;margin:0 2px 10px}
+.toolbar button{flex:1;background:var(--code);border:1px solid var(--border);color:var(--soft);
+  border-radius:8px;padding:7px;font-size:12px;cursor:pointer}
+.toolbar button:hover{color:var(--accent);border-color:var(--accent-d)}
+#filter{width:100%;padding:8px 10px;margin:0 0 10px;border-radius:8px;border:1px solid var(--border);
+  background:var(--code);color:var(--text);font-size:13px;outline:none}
+#filter:focus{border-color:var(--accent-d)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 2px 12px}
+.chip{background:var(--code);border:1px solid var(--border);color:var(--muted);border-radius:20px;
+  padding:3px 10px;font-size:11.5px;cursor:pointer;user-select:none}
+.chip:hover{color:var(--text)}
+.chip.on{background:#10251d;color:var(--accent);border-color:var(--accent-d)}
+body.light .chip.on{background:#e3f3ec}
+#nav a{display:block;padding:5px 10px;border-radius:7px;color:var(--soft);font-size:13.5px;border-left:2px solid transparent}
+#nav a.sub{padding-left:22px;font-size:12.5px;color:var(--muted)}
+#nav a:hover{background:var(--panel);text-decoration:none;color:var(--text)}
+#nav a.active{background:#10251d;color:var(--accent);border-left-color:var(--accent)}
+body.light #nav a.active{background:#e3f3ec}
+#nav a.hidden{display:none}
+
+main{margin-left:var(--sidebar);max-width:1000px;padding:34px 48px 120px}
+.hero{border:1px solid var(--border);background:var(--panel);border-radius:14px;padding:22px 24px;margin-bottom:28px}
+.hero h1{margin:0 0 4px;font-size:26px;color:var(--text)}
+.hero .sub{color:var(--accent);font-weight:600;font-size:14px}
+.hero .meta{color:var(--muted);font-size:12.5px;margin-top:6px}
+
+h1:not(.title){font-size:21px;color:var(--text);margin:40px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--border);scroll-margin-top:20px}
+h1:not(.title)::before{content:"";display:inline-block;width:9px;height:18px;background:var(--accent);border-radius:2px;margin-right:11px;vertical-align:-3px}
+h2{font-size:16px;color:var(--text);margin:26px 0 10px;scroll-margin-top:20px}
+h3{font-size:13.5px;color:var(--accent);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.6px}
+strong{color:var(--text)}
+ul,ol{padding-left:22px} li{margin:4px 0}
+
+.codewrap{position:relative;margin:12px 0}
+pre{background:var(--code);border:1px solid var(--border);border-left:3px solid var(--accent-d);
+  border-radius:10px;padding:14px 16px;overflow-x:auto;margin:0;font-size:12.6px;line-height:1.55}
+pre code{color:var(--text);white-space:pre}
+.ln{display:block}
+.c-cmt{color:var(--muted)}
+.lbl-con{color:var(--accent);font-weight:700}
+.lbl-sin{color:var(--amber);font-weight:700}
+.lbl-alt{color:var(--blue);font-weight:700}
+:not(pre)>code{background:var(--panel2);color:var(--accent);padding:2px 6px;border-radius:5px;font-size:12.5px;border:1px solid var(--border)}
+.copy{position:absolute;top:8px;right:8px;background:var(--panel);color:var(--soft);border:1px solid var(--border);
+  border-radius:7px;font-size:11px;padding:4px 9px;cursor:pointer;opacity:.5;transition:.15s}
+.codewrap:hover .copy{opacity:1}
+.copy:hover,.copy.ok{color:var(--accent);border-color:var(--accent-d)}
+
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:12.5px;display:block;overflow-x:auto}
+th{background:var(--panel2);color:var(--text);text-align:left;padding:8px 10px;border:1px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border:1px solid var(--border);color:var(--soft);vertical-align:top}
+tr:nth-child(even) td{background:var(--panel2)}
+td code{white-space:nowrap}
+
+blockquote{border-left:4px solid var(--amber);background:var(--panel2);color:var(--text);margin:14px 0;padding:10px 16px;border-radius:0 10px 10px 0}
+blockquote strong{color:var(--amber)}
+
+/* filtro por motor */
+body[class*="eng-"] .ln[data-eng]{display:none}
+body.eng-mysql .ln[data-eng="mysql"],
+body.eng-postgres .ln[data-eng="postgres"],
+body.eng-mssql .ln[data-eng="mssql"],
+body.eng-oracle .ln[data-eng="oracle"],
+body.eng-sqlite .ln[data-eng="sqlite"]{display:block}
+body[class*="eng-"] .ln.blank{display:none}
+
+#top{position:fixed;right:22px;bottom:22px;background:var(--accent);color:#06281d;border:none;width:42px;height:42px;
+  border-radius:50%;font-size:18px;cursor:pointer;display:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#menu{display:none}
+
+@media(max-width:860px){
+  :root{--sidebar:0px}
+  #sidebar{transform:translateX(-100%);transition:.2s;z-index:50;width:260px;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  #sidebar.open{transform:none}
+  main{margin-left:0;padding:70px 20px 100px}
+  #menu{display:block;position:fixed;top:12px;left:12px;z-index:60;background:var(--panel);border:1px solid var(--border);
+    color:var(--text);border-radius:9px;padding:8px 12px;font-size:14px;cursor:pointer}
+}
+</style>
+</head>
+<body>
+<button id="menu">☰ Contents</button>
+<aside id="sidebar">
+  <div class="brand">Type <span>juggling</span></div>
+  <span class="tag">PHP type juggling reference · what == really compares, on PHP 8</span>
+  <div class="toolbar">
+    <button id="theme">☀ / ☾ Theme</button>
+  </div>
+  <input id="filter" type="text" placeholder="Filter sections…" autocomplete="off">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero">
+    <h1>PHP type juggling — Reference</h1>
+    <div class="sub">You do not need the right value. You need a value the code takes for the right one</div>
+  </div>
+  <div id="content">
+<p>A practical reference for <strong>loose comparisons</strong> and the mistakes that travel with them in PHP. Everything here was checked on PHP 8.3: where older versions behave differently, it says so. Use only on systems you are authorized to test.</p>
+<h1 id="workflow">Workflow</h1>
+<pre><code><span class="ln">1. Which PHP is it? (X-Powered-By, error pages, behaviour of 0 == "a")</span><span class="ln">2. Find the comparison: a login, a token, a signature, a code, a hash, a price, a role.</span><span class="ln">3. Send the same field with every type you can: text, number, true, false, null, a list.</span><span class="ln">4. Send the same value spelled differently: 1e3, 1000.0, " 1000", 0e123.</span><span class="ln">5. If the comparison is strict, look around it: what feeds it, and what was done to the value before.</span></code></pre>
+<h1 id="loose">What == does</h1>
+<table>
+<thead><tr><th>Left</th><th>Right</th><th>PHP 8</th><th>PHP 7</th></tr></thead>
+<tbody>
+<tr><td><code>true</code></td><td><code>"any text"</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>true</code></td><td><code>""</code> · <code>"0"</code> · <code>0</code> · <code>[]</code> · <code>null</code></td><td>false</td><td>false</td></tr>
+<tr><td><code>null</code></td><td><code>""</code> · <code>0</code> · <code>false</code> · <code>[]</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>null</code></td><td><code>"0"</code> · <code>"a"</code></td><td>false</td><td>false</td></tr>
+<tr><td><code>0</code></td><td><code>"a"</code></td><td><strong>false</strong></td><td>true</td></tr>
+<tr><td><code>0</code></td><td><code>""</code></td><td><strong>false</strong></td><td>true</td></tr>
+<tr><td><code>0</code></td><td><code>"0"</code> · <code>"0.0"</code> · <code>"0e99"</code> · <code>" 0"</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>"1e3"</code></td><td><code>"1000"</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>"0e123"</code></td><td><code>"0e456"</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>"abc"</code></td><td><code>"ABC"</code></td><td>false</td><td>false</td></tr>
+<tr><td><code>[]</code></td><td><code>false</code> · <code>null</code></td><td>true</td><td>true</td></tr>
+<tr><td><code>"1"</code></td><td><code>"01"</code> · <code>"1.0"</code> · <code>"+1"</code> · <code>" 1"</code> · <code>"1 "</code></td><td>true</td><td>true (not the last)</td></tr>
+</tbody>
+</table>
+<p>Rules of thumb for PHP 8:</p>
+<ul>
+<li>A <strong>boolean</strong> on either side turns the other side into a boolean. <code>true</code> equals almost anything.</li>
+<li><strong>null</strong> equals everything that is empty.</li>
+<li>Two texts that both <strong>look like numbers</strong> are compared as numbers.</li>
+<li>A number and a text that does <strong>not</strong> look like a number are compared as texts (this is what changed in PHP 8).</li>
+</ul>
+<p>The same rules are behind <code>in_array()</code> and <code>array_search()</code> without their third argument, <code>switch</code>, <code>&lt;</code>, <code>&gt;</code> and <code>&lt;=&gt;</code>.</p>
+<p>Which types can you send?</p>
+<table>
+<thead><tr><th>Channel</th><th>Types</th></tr></thead>
+<tbody>
+<tr><td>a form field, a query string, a cookie</td><td>text, or an array (<code>x[]=1</code>, <code>x[a]=1</code>)</td></tr>
+<tr><td>JSON</td><td>text, numbers, <code>true</code>, <code>false</code>, <code>null</code>, lists, objects</td></tr>
+<tr><td>a serialized value</td><td>anything, objects included</td></tr>
+<tr><td>XML, YAML</td><td>depends on the parser: often numbers and booleans too</td></tr>
+</tbody>
+</table>
+<pre><code><span class="ln">curl -s http://TARGET/login -H 'Content-Type: application/json' -d '{"user":"admin","password":true}'</span><span class="ln">curl -s http://TARGET/reset -d 'token='                    # a token that was never generated is null</span></code></pre>
+<h1 id="magic-hashes">Magic hashes</h1>
+<p>A hash that reads <code>0e</code> followed only by digits is the number zero for <code>==</code>. Two of them are equal, whatever they are hashes of.</p>
+<table>
+<thead><tr><th>Hash</th><th>Text</th><th>Its hash</th></tr></thead>
+<tbody>
+<tr><td>md5</td><td><code>240610708</code></td><td><code>0e462097431906509019562988736854</code></td></tr>
+<tr><td>md5</td><td><code>QNKCDZO</code></td><td><code>0e830400451993494058024219903391</code></td></tr>
+<tr><td>md5</td><td><code>aabg7XSs</code></td><td><code>0e087386482136013740957780965295</code></td></tr>
+<tr><td>md5</td><td><code>0e215962017</code></td><td><code>0e291242476940776845150308577824</code> (equal to its own hash)</td></tr>
+<tr><td>sha1</td><td><code>aaroZmOk</code></td><td><code>0e66507019969427134894567494305185566735</code></td></tr>
+<tr><td>sha1</td><td><code>aaK1STfY</code></td><td><code>0e76658526655756207688271159624026011393</code></td></tr>
+</tbody>
+</table>
+<p>Useful when a stored hash has that shape, when you can choose the stored hash (register with a magic password, then log in with another), and when a salt is known: search for a value whose salted hash is magic. One hash in about 300 million has the shape for MD5.</p>
+<h1 id="numbers">Numbers</h1>
+<pre><code><span class="ln">1000   ==   "1e3"   "1000.0"   "+1000"   " 1000"   "1000 "   "01000"   "999.99999999999999999"</span></code></pre>
+<table>
+<thead><tr><th>Function</th><th><code>"1e3"</code></th><th><code>"12abc"</code></th><th><code>" 12"</code></th><th><code>"0x1A"</code></th></tr></thead>
+<tbody>
+<tr><td><code>is_numeric()</code></td><td>true</td><td>false</td><td>true</td><td>false</td></tr>
+<tr><td><code>(int)</code> · <code>intval()</code></td><td>1000</td><td>12</td><td>12</td><td>0</td></tr>
+<tr><td><code>== 1000</code> / <code>== 12</code></td><td>true</td><td>false</td><td>true</td><td>false</td></tr>
+<tr><td><code>ctype_digit()</code></td><td>false</td><td>false</td><td>false</td><td>false</td></tr>
+</tbody>
+</table>
+<p>A check on the characters (<code>str_contains</code>, a banned list, <code>ctype_digit</code>, a length) and a check on the value (<code>==</code>, <code>&lt;</code>, <code>intval</code>) can disagree. Also: <code>(int)</code> stops at 9223372036854775807 (every larger text becomes that number), and a float loses the last digits: <code>"9007199254740993" == 9007199254740992.0</code> is true.</p>
+<h1 id="patterns">Patterns</h1>
+<table>
+<thead><tr><th>The pattern</th><th>Gets through</th></tr></thead>
+<tbody>
+<tr><td><code>/^[a-z]+$/</code></td><td><code>"host\n"</code>: <code>$</code> also matches before a final newline. Use <code>\z</code>, or the <code>D</code> flag</td></tr>
+<tr><td><code>/^admin/</code> on a list of lines with the <code>m</code> flag</td><td>any line that starts that way</td></tr>
+<tr><td><code>preg_match()</code> returns <code>false</code> on an error</td><td><code>if (!preg_match(…))</code> treats an error as "no match": invalid UTF-8 with the <code>u</code> flag, or a text long enough to hit the backtrack limit</td></tr>
+<tr><td>a banned word, checked once</td><td>upper case, the word inside itself (<code>selselectect</code>), an encoding the check does not decode</td></tr>
+<tr><td><code>strpos($text, $word) == false</code></td><td>the word at position 0 looks like "not found"</td></tr>
+</tbody>
+</table>
+<h1 id="variables">Variables</h1>
+<pre><code><span class="ln">extract($_GET);          // ?correct=x&amp;is_admin=1   every field becomes a variable, existing ones included</span><span class="ln">parse_str($query, $out); // safe with the second argument. Without it (PHP 7) it did the same as extract()</span><span class="ln">$$name = $value;         // a variable whose name comes from the request</span><span class="ln">foreach ($_POST as $key =&gt; $value) { $$key = $value; }</span></code></pre>
+<p>Look for variables that are set before these lines and used after them: flags, secrets, expected values, file names.</p>
+<h1 id="hashes">Hashes</h1>
+<table>
+<thead><tr><th>The code</th><th>The problem</th></tr></thead>
+<tbody>
+<tr><td><code>password_verify($pepper . $password, $hash)</code></td><td>bcrypt reads 72 bytes: a long prefix leaves few or none for the password</td></tr>
+<tr><td><code>password_hash($password)</code> with a long user-controlled prefix (<code>$email . $password</code>)</td><td>the same</td></tr>
+<tr><td><code>md5($a) == md5($b)</code></td><td>magic hashes</td></tr>
+<tr><td><code>md5($a) === md5($b)</code> with <code>$a !== $b</code></td><td>a real collision: MD5 pairs are public (Wang and Yu, 2004; <code>fastcoll</code> makes new ones in seconds). SHA-1 has one too (SHAttered, 2017)</td></tr>
+<tr><td><code>md5($x)</code> / <code>sha1($x)</code> with an array</td><td>a <code>TypeError</code> on PHP 8. On PHP 7 both returned null, and <code>null === null</code></td></tr>
+<tr><td><code>strcmp($a, $b) == 0</code> with an array</td><td>a <code>TypeError</code> on PHP 8. On PHP 7 it returned null, and <code>null == 0</code></td></tr>
+<tr><td><code>md5($password, true)</code> inside an SQL query</td><td>raw bytes can contain <code>'or'</code>: the text <code>ffifdyop</code> is the classic</td></tr>
+</tbody>
+</table>
+<pre><code><span class="ln">printf 'studio8-anything' | wc -c       # count what is left of the 72 bytes after the prefix</span></code></pre>
+<h1 id="signatures">Signatures</h1>
+<pre><code><span class="ln">if (hash_hmac('sha256', $data, $key) == $_GET['sig'])          // loose</span><span class="ln">if (substr(hash_hmac('sha256', $data, $key), 0, 8) == $sig)    // loose and short</span></code></pre>
+<p>A full hash is magic too rarely to wait for. A short one is not: eight hexadecimal characters read as zero about once in 4,000 (<code>0e</code> and six digits). Send <code>sig=0</code> and change something in the signed data (an id, a timestamp, a field nobody reads) until it is accepted.</p>
+<pre><code><span class="ln">for n in $(seq 1 40000); do</span><span class="ln">  curl -s http://TARGET/ticket -d "number=$n&amp;signature=0" | grep -q 'winning' &amp;&amp; { echo "$n"; break; }</span><span class="ln">done</span></code></pre>
+<p>Also: <code>==</code> between a signature and <code>true</code> sent in JSON, and timing differences when the comparison is not constant-time.</p>
+<h1 id="outside-php">Outside PHP</h1>
+<pre><code><span class="ln">JavaScript   "0" == false   [] == ""   [1] == 1   null == undefined        use ===</span><span class="ln">MySQL        'abc' = 0 is true   '1abc' = 1 is true                        a text compared with a number is cast</span><span class="ln">Python 2     'a' &gt; 0                                                       gone in Python 3</span><span class="ln">Perl         "abc" == 0   "1e3" == 1000</span></code></pre>
+<h1 id="reporting-and-fixing">Reporting and fixing</h1>
+<ul>
+<li>Show the request, the comparison in the code if you have it, and the value that passed.</li>
+<li><code>===</code> and <code>!==</code> everywhere. <code>hash_equals()</code> for secrets, hashes and signatures.</li>
+<li><code>in_array($x, $list, true)</code>, <code>array_search($x, $list, true)</code>.</li>
+<li>Check the type of what arrives (<code>is_string</code>) before anything else, above all with JSON.</li>
+<li><code>\A…\z</code> or the <code>D</code> flag in patterns. No <code>extract()</code> on request data.</li>
+<li>Hash the password alone with <code>password_hash()</code>. Pepper with an HMAC first, if at all.</li>
+</ul>
+  </div>
+</main>
+<button id="top" title="Top">↑</button>
+<script>
+const content=document.getElementById('content'), nav=document.getElementById('nav');
+const heads=[...content.querySelectorAll('h1,h2')];
+heads.forEach(h=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;
+  if(h.tagName==='H2')a.className='sub';a.dataset.id=h.id;nav.appendChild(a);});
+const links=[...nav.querySelectorAll('a')], byId={}; links.forEach(l=>byId[l.dataset.id]=l);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.remove('active'));const l=byId[e.target.id];
+  if(l){l.classList.add('active');l.scrollIntoView({block:'nearest'});}}}),
+  {rootMargin:'-10% 0px -80% 0px'});
+heads.forEach(h=>io.observe(h));
+
+content.querySelectorAll('pre').forEach(pre=>{
+  const w=document.createElement('div');w.className='codewrap';
+  pre.parentNode.insertBefore(w,pre);w.appendChild(pre);
+  const b=document.createElement('button');b.className='copy';b.textContent='copy';
+  b.onclick=()=>{navigator.clipboard.writeText(pre.innerText).then(()=>{
+    b.textContent='copied';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='copy';b.classList.remove('ok');},1200);}).catch(()=>{});};
+  w.appendChild(b);});
+
+const f=document.getElementById('filter');
+f.addEventListener('input',()=>{const q=f.value.trim().toLowerCase();
+  links.forEach(l=>l.classList.toggle('hidden', q && !l.textContent.toLowerCase().includes(q)));});
+
+const KEY='websec-reference-theme';
+try{if(localStorage.getItem(KEY)==='light')document.body.classList.add('light');}catch(_){}
+document.getElementById('theme').onclick=()=>{
+  document.body.classList.toggle('light');
+  try{localStorage.setItem(KEY, document.body.classList.contains('light')?'light':'dark');}catch(_){}
+};
+
+const topBtn=document.getElementById('top');
+addEventListener('scroll',()=>{topBtn.style.display=scrollY>500?'block':'none';});
+topBtn.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+const menu=document.getElementById('menu'), sb=document.getElementById('sidebar');
+menu.onclick=()=>sb.classList.toggle('open');
+nav.addEventListener('click',e=>{if(e.target.tagName==='A')sb.classList.remove('open');});
+</script>
+</body>
+</html>
