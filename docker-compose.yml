@@ -361,6 +361,7 @@ services:
     networks: [oauth]
     depends_on: [hub]
 
+  # ---- Host header attacks: Gantry (web server on 8500, exploit server on 8501, edge on 8502) ----
   host-header:
     build:
       context: .
@@ -376,6 +377,7 @@ services:
     networks: [host-header]
     depends_on: [hub]
 
+  # ---- Clickjacking: Quorum (app on 8480, exploit server on 8481, suggestion box on 8482) ----
   clickjacking:
     build:
       context: .
@@ -391,6 +393,7 @@ services:
     networks: [clickjacking]
     depends_on: [hub]
 
+  # ---- WebSockets: Paddle (pages and sockets on 8440, exploit server on 8441) ---------------
   websockets:
     build:
       context: .
@@ -405,6 +408,7 @@ services:
     networks: [websockets]
     depends_on: [hub]
 
+  # ---- Prototype pollution: Heirloom (app on 8460, exploit server on 8461) ------------------
   prototype-pollution:
     build:
       context: .
@@ -419,6 +423,7 @@ services:
     networks: [prototype-pollution]
     depends_on: [hub]
 
+  # ---- Web cache: Late Edition (the paper behind its cache on 8520, exploit server on 8521, the Reader on 8522) ----
   cache-poisoning:
     build:
       context: .
@@ -434,6 +439,7 @@ services:
     networks: [cache-poisoning]
     depends_on: [hub]
 
+  # ---- HTTP request smuggling: Poste Restante (old counter on 8540, exploit server on 8541, nginx on 8542) ----
   request-smuggling:
     build:
       context: .
