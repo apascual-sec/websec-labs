@@ -344,6 +344,22 @@ services:
     networks: [graphql]
     depends_on: [hub]
 
+  # ---- OAuth and OpenID Connect: Fieldbook (app on 8420, exploit server on 8421, Aviary ID on 8422)
+  oauth:
+    build:
+      context: .
+      dockerfile: labs/oauth/Dockerfile
+    image: websec-labs/oauth
+    init: true
+    ports:
+      - "127.0.0.1:8420:8420"
+      - "127.0.0.1:8421:8421"
+      - "127.0.0.1:8422:8422"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [oauth]
+    depends_on: [hub]
+
 networks:
   sql-injection:
   xss:
@@ -366,6 +382,7 @@ networks:
   open-redirect:
   nosql-injection:
   graphql:
+  oauth:
 
 volumes:
   registry:

@@ -1,7 +1,6 @@
 {
   "classic": [],
   "planned": [
-    "OAuth and OpenID Connect",
     "WebSockets",
     "Prototype pollution",
     "HTTP request smuggling",

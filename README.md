@@ -41,6 +41,7 @@ keeps your progress, checks your flags and, if you want them, gives hints.
 | [Open redirect](labs/open-redirect) | **Usher**, one sign-in for the sites of a small theatre. Eight doors that hand a signed-in visitor on with a ticket: no check, a slash, a backslash, a mention of the site, its address as a prefix, a tab, two URL parsers that disagree, and a chain of two redirects. | 8 | http://127.0.0.1:8360 |
 | [NoSQL injection](labs/nosql-injection) | **Sawhorse**, the members' site of a tool library, on MongoDB. Operators in the address, in a form and in JSON, a guard that only reads text, a query glued together as JSON, a reset token read with `$regex`, update operators, errors that quote data, a pipeline that reads the collection next door, `$where` with and without anything to see, and a final that needs a field nobody mentioned. | 12 | http://127.0.0.1:8380 |
 | [GraphQL](labs/graphql) | **Longwave**, a community radio station whose site, archive and studio each have a GraphQL API. Introspection, fields no page asks for, an unpublished episode, a schema closed by a text filter and one closed properly, a role in an input object, two doors to the same object, aliases against a rate limit, another listener's password, a mutation that arrives in a link, and a chain to the transmitter key. | 11 | http://127.0.0.1:8400 |
+| [OAuth and OpenID Connect](labs/oauth) | **Fieldbook**, ten small apps that sign in with the same identity server, Aviary ID. A client secret in a script, a token sent to any address, an email taken on trust, a `redirect_uri` compared as a prefix, an address nobody verified, a scope that grows on refresh, a link without `state`, an open redirect on the client, an identity server chosen by the visitor, and an ID token made for somebody else. | 10 | http://127.0.0.1:8420 |
 
 The hub is at **http://127.0.0.1:8000**.
 
@@ -119,6 +120,7 @@ Everything is published on `127.0.0.1` only.
 | 8360, 8361 | Open redirect: app and exploit server |
 | 8380 | NoSQL injection |
 | 8400, 8401 | GraphQL: app and exploit server |
+| 8420, 8421, 8422 | OAuth: app, exploit server and identity server |
 
 In the client-side labs the application is `127.0.0.1` and the exploit server is `localhost`.
 That is deliberate: for a browser they are two different sites, exactly like two domains. Use the
@@ -160,7 +162,7 @@ websec-labs/
 │   └── exploit-server/         the attacker's web server
 ├── labs/
 │   ├── sql-injection/        lab.json, Dockerfile, app/, db/, reference/, tests/solve.py
-│   ├── xss/  csrf/  cors/  open-redirect/  graphql/    with a victim's browser
+│   ├── xss/  csrf/  cors/  open-redirect/  graphql/  oauth/    with a victim's browser
 │   ├── ssrf/  xxe/  ssti/  nosql-injection/    server-side: with services of their own inside the lab
 │   ├── command-injection/  file-inclusion/  file-upload/  deserialization/    one program and one system user per challenge
 │   └── idor/  access-control/  jwt/  authentication/  business-logic/  info-disclosure/  type-juggling/
@@ -173,7 +175,7 @@ files and needs nothing else to list a new lab.
 
 ## Roadmap
 
-One lab per common web vulnerability, same format every time. Next: OAuth, request smuggling, cache poisoning and WebSockets.
+One lab per common web vulnerability, same format every time. Next: request smuggling, cache poisoning, WebSockets and prototype pollution.
 
 ## License and disclaimer
 
