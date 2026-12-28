@@ -360,6 +360,21 @@ services:
     networks: [oauth]
     depends_on: [hub]
 
+  host-header:
+    build:
+      context: .
+      dockerfile: labs/host-header/Dockerfile
+    image: websec-labs/host-header
+    init: true
+    ports:
+      - "127.0.0.1:8500:8500"
+      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:8502:8502"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [host-header]
+    depends_on: [hub]
+
 networks:
   sql-injection:
   xss:
@@ -383,6 +398,7 @@ networks:
   nosql-injection:
   graphql:
   oauth:
+  host-header:
 
 volumes:
   registry:

@@ -5,7 +5,6 @@
     "Prototype pollution",
     "HTTP request smuggling",
     "Web cache poisoning",
-    "Host header attacks",
     "Clickjacking"
   ]
 }
