@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business logic and race conditions — Reference</title>
+<style>
+:root{
+  --bg:#0a0e14; --panel:#0f1620; --panel2:#0c121b; --code:#070b11;
+  --border:#1c2838; --text:#c9d4df; --muted:#7f8c9b; --soft:#9fb0c0;
+  --accent:#2bd4a0; --accent-d:#1f8f5f; --amber:#e0a54a; --blue:#6cb6ff;
+  --sidebar:272px;
+}
+body.light{
+  --bg:#f5f7fa; --panel:#ffffff; --panel2:#eef1f5; --code:#f4f6f9;
+  --border:#d7dde4; --text:#1b232b; --muted:#5a6672; --soft:#36424e;
+  --accent:#0f8f5f; --accent-d:#0f8f5f; --amber:#b5771a; --blue:#1769c0;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+
+#sidebar{position:fixed;top:0;left:0;width:var(--sidebar);height:100vh;overflow-y:auto;
+  background:var(--panel2);border-right:1px solid var(--border);padding:16px 14px 40px;}
+#sidebar .brand{font-weight:700;font-size:16px;color:var(--text);margin:2px 6px}
+#sidebar .brand span{color:var(--accent)}
+#sidebar .tag{display:block;color:var(--muted);font-size:11px;margin:0 6px 12px}
+.toolbar{display:flex;gap:6px;margin:0 2px 10px}
+.toolbar button{flex:1;background:var(--code);border:1px solid var(--border);color:var(--soft);
+  border-radius:8px;padding:7px;font-size:12px;cursor:pointer}
+.toolbar button:hover{color:var(--accent);border-color:var(--accent-d)}
+#filter{width:100%;padding:8px 10px;margin:0 0 10px;border-radius:8px;border:1px solid var(--border);
+  background:var(--code);color:var(--text);font-size:13px;outline:none}
+#filter:focus{border-color:var(--accent-d)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:0 2px 12px}
+.chip{background:var(--code);border:1px solid var(--border);color:var(--muted);border-radius:20px;
+  padding:3px 10px;font-size:11.5px;cursor:pointer;user-select:none}
+.chip:hover{color:var(--text)}
+.chip.on{background:#10251d;color:var(--accent);border-color:var(--accent-d)}
+body.light .chip.on{background:#e3f3ec}
+#nav a{display:block;padding:5px 10px;border-radius:7px;color:var(--soft);font-size:13.5px;border-left:2px solid transparent}
+#nav a.sub{padding-left:22px;font-size:12.5px;color:var(--muted)}
+#nav a:hover{background:var(--panel);text-decoration:none;color:var(--text)}
+#nav a.active{background:#10251d;color:var(--accent);border-left-color:var(--accent)}
+body.light #nav a.active{background:#e3f3ec}
+#nav a.hidden{display:none}
+
+main{margin-left:var(--sidebar);max-width:1000px;padding:34px 48px 120px}
+.hero{border:1px solid var(--border);background:var(--panel);border-radius:14px;padding:22px 24px;margin-bottom:28px}
+.hero h1{margin:0 0 4px;font-size:26px;color:var(--text)}
+.hero .sub{color:var(--accent);font-weight:600;font-size:14px}
+.hero .meta{color:var(--muted);font-size:12.5px;margin-top:6px}
+
+h1:not(.title){font-size:21px;color:var(--text);margin:40px 0 14px;padding-bottom:9px;border-bottom:1px solid var(--border);scroll-margin-top:20px}
+h1:not(.title)::before{content:"";display:inline-block;width:9px;height:18px;background:var(--accent);border-radius:2px;margin-right:11px;vertical-align:-3px}
+h2{font-size:16px;color:var(--text);margin:26px 0 10px;scroll-margin-top:20px}
+h3{font-size:13.5px;color:var(--accent);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.6px}
+strong{color:var(--text)}
+ul,ol{padding-left:22px} li{margin:4px 0}
+
+.codewrap{position:relative;margin:12px 0}
+pre{background:var(--code);border:1px solid var(--border);border-left:3px solid var(--accent-d);
+  border-radius:10px;padding:14px 16px;overflow-x:auto;margin:0;font-size:12.6px;line-height:1.55}
+pre code{color:var(--text);white-space:pre}
+.ln{display:block}
+.c-cmt{color:var(--muted)}
+.lbl-con{color:var(--accent);font-weight:700}
+.lbl-sin{color:var(--amber);font-weight:700}
+.lbl-alt{color:var(--blue);font-weight:700}
+:not(pre)>code{background:var(--panel2);color:var(--accent);padding:2px 6px;border-radius:5px;font-size:12.5px;border:1px solid var(--border)}
+.copy{position:absolute;top:8px;right:8px;background:var(--panel);color:var(--soft);border:1px solid var(--border);
+  border-radius:7px;font-size:11px;padding:4px 9px;cursor:pointer;opacity:.5;transition:.15s}
+.codewrap:hover .copy{opacity:1}
+.copy:hover,.copy.ok{color:var(--accent);border-color:var(--accent-d)}
+
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:12.5px;display:block;overflow-x:auto}
+th{background:var(--panel2);color:var(--text);text-align:left;padding:8px 10px;border:1px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border:1px solid var(--border);color:var(--soft);vertical-align:top}
+tr:nth-child(even) td{background:var(--panel2)}
+td code{white-space:nowrap}
+
+blockquote{border-left:4px solid var(--amber);background:var(--panel2);color:var(--text);margin:14px 0;padding:10px 16px;border-radius:0 10px 10px 0}
+blockquote strong{color:var(--amber)}
+
+/* filtro por motor */
+body[class*="eng-"] .ln[data-eng]{display:none}
+body.eng-mysql .ln[data-eng="mysql"],
+body.eng-postgres .ln[data-eng="postgres"],
+body.eng-mssql .ln[data-eng="mssql"],
+body.eng-oracle .ln[data-eng="oracle"],
+body.eng-sqlite .ln[data-eng="sqlite"]{display:block}
+body[class*="eng-"] .ln.blank{display:none}
+
+#top{position:fixed;right:22px;bottom:22px;background:var(--accent);color:#06281d;border:none;width:42px;height:42px;
+  border-radius:50%;font-size:18px;cursor:pointer;display:none;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#menu{display:none}
+
+@media(max-width:860px){
+  :root{--sidebar:0px}
+  #sidebar{transform:translateX(-100%);transition:.2s;z-index:50;width:260px;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  #sidebar.open{transform:none}
+  main{margin-left:0;padding:70px 20px 100px}
+  #menu{display:block;position:fixed;top:12px;left:12px;z-index:60;background:var(--panel);border:1px solid var(--border);
+    color:var(--text);border-radius:9px;padding:8px 12px;font-size:14px;cursor:pointer}
+}
+</style>
+</head>
+<body>
+<button id="menu">☰ Contents</button>
+<aside id="sidebar">
+  <div class="brand">Business <span>logic</span></div>
+  <span class="tag">Logic flaws reference · by what the application lets you do</span>
+  <div class="toolbar">
+    <button id="theme">☀ / ☾ Theme</button>
+  </div>
+  <input id="filter" type="text" placeholder="Filter sections…" autocomplete="off">
+  <nav id="nav"></nav>
+</aside>
+<main>
+  <div class="hero">
+    <h1>Business logic and race conditions — Reference</h1>
+    <div class="sub">Nothing is broken. The rules just say something their author did not mean</div>
+  </div>
+  <div id="content">
+<p>A practical reference for <strong>business logic flaws and race conditions</strong>. There is no payload here: the method is to understand a flow and then do it wrong on purpose. Use only on systems you are authorized to test, and never with real money you were not asked to move.</p>
+<h1 id="workflow">Workflow</h1>
+<pre><code><span class="ln">1. Do the flow once, properly, with a proxy open. Keep every request, in order.</span><span class="ln">2. For each request: what does it send that the server already knew? (price, total, user, step)</span><span class="ln">3. For each number: zero, negative, huge, a decimal, a string.</span><span class="ln">4. For each step: skip it, repeat it, do it out of order, do it for another object.</span><span class="ln">5. For each limit ("once", "three tries", "one per customer"): what exactly is counted, and when?</span><span class="ln">6. For each pair of features that touch the same value: do they agree? Buy and refund, earn and</span><span class="ln">   spend, apply and remove.</span><span class="ln">7. Anything that is checked and then used: can something change in between?</span></code></pre>
+<p>Watch the balance, not the message. "Saved" and "Error" both lie.</p>
+<h1 id="the-price-is-in-the-request">The price is in the request</h1>
+<pre><code><span class="ln">price=4500   total=4500   amount=45.00   discount=0   currency=EUR   is_member=0   shipping=500</span></code></pre>
+<p>Anything the server could have looked up itself and still asks you for.</p>
+<pre><code><span class="ln">curl -s -b "$C" "$B/buy" -d 'sku=heather&amp;qty=1&amp;price=1'</span></code></pre>
+<table>
+<thead><tr><th>Field</th><th>Try</th></tr></thead>
+<tbody>
+<tr><td><code>price</code>, <code>total</code>, <code>amount</code></td><td><code>1</code>, <code>0</code>, <code>0.01</code>, <code>-1</code></td></tr>
+<tr><td><code>discount</code>, <code>coupon_value</code></td><td><code>100</code>, <code>99999</code></td></tr>
+<tr><td><code>currency</code></td><td>a weaker one for the same number</td></tr>
+<tr><td><code>sku</code> and <code>price</code> together</td><td>the price of the cheap item with the sku of the dear one</td></tr>
+<tr><td>hidden fields, disabled fields</td><td>everything</td></tr>
+</tbody>
+</table>
+<h1 id="a-number-nobody-expects">A number nobody expects</h1>
+<pre><code><span class="ln">qty=-1   qty=0   qty=0.1   qty=99999999999   qty=1e3   qty=1,5   qty=NaN   qty[]=1</span></code></pre>
+<table>
+<thead><tr><th>Number</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td>Negative quantity</td><td>The line total is negative: a discount of your choosing. Often the only check is "total &gt;= 0"</td></tr>
+<tr><td>Negative amount in a transfer</td><td>The money moves the other way</td></tr>
+<tr><td>Zero</td><td>Free items, or a division by zero</td></tr>
+<tr><td>Very large</td><td>An integer wraps round to a negative total</td></tr>
+<tr><td>A decimal where pieces are sold</td><td>Half a product at half the price, rounded</td></tr>
+</tbody>
+</table>
+<p>Client-side limits (<code>min="1"</code>, <code>maxlength</code>) are not limits.</p>
+<h1 id="cents-and-rounding">Cents and rounding</h1>
+<p>Money is stored in cents and prices are not always whole cents.</p>
+<pre><code><span class="ln">0.4 of a cent rounds to 0.  Buy one unit at a time: free.</span><span class="ln">0.4 of a cent rounds UP to 1 on a refund "in the customer's favour": one cent per return.</span></code></pre>
+<p>Look for: prices per gram or per minute, percentages, currency conversion, fees, splitting a bill. Do the smallest possible operation many times, and compare with doing it once in bulk. Change currency there and back: does the round trip lose money, or make it?</p>
+<h1 id="coupons-and-discounts">Coupons and discounts</h1>
+<table>
+<thead><tr><th>Rule as written</th><th>What gets through</th></tr></thead>
+<tbody>
+<tr><td>"Not the same coupon twice" checks the last one</td><td>Alternate two coupons</td></tr>
+<tr><td>Checked when applied, not when paying</td><td>Apply, then change the basket</td></tr>
+<tr><td>"Minimum spend 50" checked when applied</td><td>Apply at 50, then remove items</td></tr>
+<tr><td>One use per account</td><td>Many accounts, or many requests at once</td></tr>
+<tr><td>Percentage off the basket</td><td>It also discounts gift cards, top-ups, delivery</td></tr>
+<tr><td>Case-sensitive record of used codes</td><td><code>WELCOME5</code>, <code>welcome5</code>, <code>Welcome5</code></td></tr>
+</tbody>
+</table>
+<h1 id="infinite-money">Infinite money</h1>
+<p>Anything worth its face value that can be bought at a discount is a money machine.</p>
+<pre><code><span class="ln">gift card worth 10.00, bought with 30% off  -&gt;  +3.00 per round</span><span class="ln">store credit refunded in full after paying with a coupon</span><span class="ln">points earned on a purchase paid with points</span><span class="ln">a top-up with a cashback</span></code></pre>
+<p>Script the loop: buy, read the code from the answer, redeem, repeat.</p>
+<h1 id="skipping-a-step">Skipping a step</h1>
+<p>A flow of several pages is a set of addresses, and each one decides alone.</p>
+<pre><code><span class="ln">/checkout  -&gt;  /pay  -&gt;  /confirm?order=N        go straight to /confirm?order=N</span><span class="ln">/register  -&gt;  /verify-email  -&gt;  /welcome       use the account without verifying</span><span class="ln">/2fa/password  -&gt;  /2fa/code  -&gt;  /dashboard     open /dashboard after the password</span></code></pre>
+<p>Also: repeat a step (apply the discount step twice), do them in another order (confirm, then change the basket), and finish a flow you began as somebody else or for another object.</p>
+<h2 id="the-payment-notice">The payment notice</h2>
+<p>A shop that sends you to a payment company learns about the result from a <strong>notification</strong>: a request from the company to an address on the shop (<code>notify_url</code>, <code>callback</code>, <code>webhook</code>, <code>ipn</code>). If that address accepts anyone's word, so can you be the payment company.</p>
+<pre><code><span class="ln">curl -s "$B/stall/callback/ipn" -d 'order=4105&amp;status=paid'</span></code></pre>
+<p>Look in the form that leaves for the payment page, in the JavaScript, in the documentation of the payment provider. A real one is signed (an HMAC header): try it with no signature, an empty one, an old notification replayed, and another order's notification with your order number.</p>
+<h1 id="race-conditions">Race conditions</h1>
+<p>Every "check, then act" has a gap. Anything that arrives in the gap passes the same check.</p>
+<h2 id="the-same-thing-many-times-at-once">The same thing many times at once</h2>
+<p>Redeem a voucher, use a one-time code, withdraw a balance, vote, claim a bonus.</p>
+<pre><code><span class="ln">seq 20 | xargs -P 20 -I{} curl -s -o /dev/null -w '%{http_code}\n' -b "$C" -X POST "$B/redeem" | sort | uniq -c</span><span class="ln">curl -s -Z --parallel-immediate --parallel-max 20 -b "$C" -X POST -o /dev/null "$B/redeem?n=[1-20]"</span></code></pre>
+<p>In Burp Repeater: put the request in a group twenty times and *Send group in parallel*. Over HTTP/2 that is a single-packet attack: all the requests arrive together. Turbo Intruder does the same with <code>engine=Engine.BURP2</code> and a gate.</p>
+<p>Then <strong>look at the balance</strong>, not at the answers. If you have only one voucher, do not waste it testing in sequence: go straight to the parallel attempt. If it does not work the first time, try five more: races are a matter of luck and warm connections.</p>
+<h2 id="two-different-requests-at-once">Two different requests at once</h2>
+<p>The check and the use are in different requests, or the same request reads a value twice.</p>
+<pre><code><span class="ln">pay for the basket                 |  add an item to the basket</span><span class="ln">confirm the email address          |  change the email address</span><span class="ln">check the role and open the page   |  be promoted</span></code></pre>
+<pre><code><span class="ln">(curl -s -o /dev/null -b "$C" -X POST "$B/checkout" &amp; sleep 0.3; curl -s -o /dev/null -b "$C" "$B/basket" -d 'sku=arch&amp;qty=1'; wait)</span></code></pre>
+<p>Find the window first: a slow answer (a payment, an email, a file) is a wide one. Start the slow request, send the other inside its duration, and vary the delay.</p>
+<h1 id="rewards-that-survive-a-refund">Rules that do not agree</h1>
+<p>Two features, each correct alone, that touch the same thing.</p>
+<table>
+<thead><tr><th>One rule gives</th><th>The other forgets to take back</th></tr></thead>
+<tbody>
+<tr><td>Points, stamps or cashback on a purchase</td><td>when the purchase is refunded</td></tr>
+<tr><td>A referral bonus when a friend signs up</td><td>when the friend's account is deleted</td></tr>
+<tr><td>A free item with every three</td><td>when one of the three is returned</td></tr>
+<tr><td>A discount for a full basket</td><td>when items are removed after applying it</td></tr>
+<tr><td>Premium features on upgrade</td><td>when the payment is charged back</td></tr>
+</tbody>
+</table>
+<p>Write down every way a value can go up and every way it can go down. A way up with no matching way down is the finding.</p>
+<h1 id="limits">Limits</h1>
+<table>
+<thead><tr><th>"You have 3 tries" is counted by</th><th>Get round it with</th></tr></thead>
+<tbody>
+<tr><td>A cookie or a session</td><td>Drop it</td></tr>
+<tr><td>The address</td><td>A forwarded-for header, see the authentication reference</td></tr>
+<tr><td>A counter that resets on success</td><td>Succeed with your own account in between</td></tr>
+<tr><td>A counter updated after the check</td><td>All the tries at once</td></tr>
+</tbody>
+</table>
+<h1 id="reporting-and-fixing">Reporting and fixing</h1>
+<ul>
+<li>Report the flow, the step that was wrong and the money: "paid 6.00, received goods worth</li>
+</ul>
+<p>86.00", with the request list.</p>
+<ul>
+<li>Keep prices, totals and identities on the server. Validate numbers for sign and range.</li>
+<li>Make each step check the state the previous step left (<code>paid</code> before <code>shipped</code>).</li>
+<li>Authenticate callbacks: a signature with a shared secret, checked, plus the amount.</li>
+<li>For anything that must happen once: one atomic statement (<code>UPDATE ... WHERE used = 0</code>) or a</li>
+</ul>
+<p>lock, and read every value once.</p>
+<ul>
+<li>For every reward, write its reversal.</li>
+</ul>
+  </div>
+</main>
+<button id="top" title="Top">↑</button>
+<script>
+const content=document.getElementById('content'), nav=document.getElementById('nav');
+const heads=[...content.querySelectorAll('h1,h2')];
+heads.forEach(h=>{const a=document.createElement('a');a.href='#'+h.id;a.textContent=h.textContent;
+  if(h.tagName==='H2')a.className='sub';a.dataset.id=h.id;nav.appendChild(a);});
+const links=[...nav.querySelectorAll('a')], byId={}; links.forEach(l=>byId[l.dataset.id]=l);
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.remove('active'));const l=byId[e.target.id];
+  if(l){l.classList.add('active');l.scrollIntoView({block:'nearest'});}}}),
+  {rootMargin:'-10% 0px -80% 0px'});
+heads.forEach(h=>io.observe(h));
+
+content.querySelectorAll('pre').forEach(pre=>{
+  const w=document.createElement('div');w.className='codewrap';
+  pre.parentNode.insertBefore(w,pre);w.appendChild(pre);
+  const b=document.createElement('button');b.className='copy';b.textContent='copy';
+  b.onclick=()=>{navigator.clipboard.writeText(pre.innerText).then(()=>{
+    b.textContent='copied';b.classList.add('ok');
+    setTimeout(()=>{b.textContent='copy';b.classList.remove('ok');},1200);}).catch(()=>{});};
+  w.appendChild(b);});
+
+const f=document.getElementById('filter');
+f.addEventListener('input',()=>{const q=f.value.trim().toLowerCase();
+  links.forEach(l=>l.classList.toggle('hidden', q && !l.textContent.toLowerCase().includes(q)));});
+
+const KEY='websec-reference-theme';
+try{if(localStorage.getItem(KEY)==='light')document.body.classList.add('light');}catch(_){}
+document.getElementById('theme').onclick=()=>{
+  document.body.classList.toggle('light');
+  try{localStorage.setItem(KEY, document.body.classList.contains('light')?'light':'dark');}catch(_){}
+};
+
+const topBtn=document.getElementById('top');
+addEventListener('scroll',()=>{topBtn.style.display=scrollY>500?'block':'none';});
+topBtn.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+const menu=document.getElementById('menu'), sb=document.getElementById('sidebar');
+menu.onclick=()=>sb.classList.toggle('open');
+nav.addEventListener('click',e=>{if(e.target.tagName==='A')sb.classList.remove('open');});
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+{
+  "id": "business-logic",
+  "order": 120,
+  "title": "Business logic and race conditions",
+  "flag_prefix": "logic",
+  "app": "Saturday Market",
+  "app_kind": "a street market with ten stalls",
+  "summary": "Ten stalls, ten tokens at each, and one thing at every stall that costs more than you have. A price in a hidden field, a negative quantity, stacked coupons, rounding, gift cards, a skipped step, a forged payment notice, two race conditions and a stamp card.",
+  "stack": [
+    "PHP 8.3",
+    "Apache",
+    "SQLite"
+  ],
+  "compose": "business-logic",
+  "services": [
+    {
+      "name": "Saturday Market",
+      "url": "http://127.0.0.1:8230"
+    }
+  ],
+  "brief": [
+    "Get a market card and you have 10.00 tokens to spend at each of ten stalls. Every stall has a special that costs more than that, and a note from the stallholder goes into the bag with it.",
+    "Nothing here is broken in the usual sense: no injection, no forged identity. Each stall simply has a rule that says something other than what its owner meant. Find the rule, and buy the special with the tokens you have."
+  ],
+  "rules": [
+    "In scope: everything on 127.0.0.1:8230.",
+    "Flags look like FLAG{logic_xxxxxxxx} and are dealt again for every new container. They are printed on the receipt of an order that includes the stall's special.",
+    "Tokens do not move between stalls: each stall has its own purse, so each special has to be earned at its own stall.",
+    "Spent your tokens on carrots? Every stall has a 'Start again' link that gives you 10.00 back and empties the basket.",
+    "Two stalls need requests that arrive at the same moment. curl in the background, xargs -P, or Burp's 'send group in parallel' are all enough: the windows are wide.",
+    "`docker compose restart business-logic` removes every account. Flags and progress are kept."
+  ],
+  "reference": "reference/index.html",
+  "challenges": [
+    {
+      "id": "price",
+      "tier": "easy",
+      "points": 100,
+      "title": "The Bee's Knees",
+      "where": "/stall/price",
+      "objective": "The big jar of heather honey costs 45.00 and you have 10.00. Buy it.",
+      "hints": [
+        "Buy a small jar with your proxy open, or read the form in the page source. What does the browser send besides which jar and how many?",
+        "The form has a hidden field with the price, in cents. The till uses it.",
+        "curl -s -L -b 'sm_session=...' http://127.0.0.1:8230/stall/price/buy -d 'sku=heather&qty=1&price=1' | grep -o 'FLAG{[^}]*}'"
+      ],
+      "technique": "The price travels in the request",
+      "ref": "#the-price-is-in-the-request"
+    },
+    {
+      "id": "quantity",
+      "tier": "easy",
+      "points": 100,
+      "title": "Roots & Shoots",
+      "where": "/stall/quantity",
+      "objective": "A black truffle is 60.00. The greengrocer lets you put things back before you pay. Put back enough.",
+      "hints": [
+        "The number box will not go below 1. The number box is in your browser.",
+        "Add a truffle, then add a negative number of something cheap. The basket total is a sum, and a sum can go down.",
+        "curl -s -b 'sm_session=...' http://127.0.0.1:8230/stall/quantity/basket -d 'sku=truffle&qty=1' -o /dev/null; curl -s -b 'sm_session=...' http://127.0.0.1:8230/stall/quantity/basket -d 'sku=carrot&qty=-50' -o /dev/null; then Pay. The total must not be negative, zero is fine."
+      ],
+      "technique": "A negative quantity",
+      "ref": "#a-number-nobody-expects"
+    },
+    {
+      "id": "coupon",
+      "tier": "medium",
+      "points": 200,
+      "title": "Curd Nerds",
+      "where": "/stall/coupon",
+      "objective": "A whole wheel of Stilton is 48.00. The stall has two coupons, 5.00 off and 3.00 off, one of each per customer. Make them go further.",
+      "hints": [
+        "Apply WELCOME5, then WELCOME5 again and read the refusal carefully: it does not say you have used it, it says you have just used it.",
+        "The stall only remembers the last coupon. What if something else comes in between?",
+        "Alternate: WELCOME5, SATURDAY3, WELCOME5, SATURDAY3… until the basket costs less than you have."
+      ],
+      "technique": "Coupon stacking: only the last coupon is remembered",
+      "ref": "#coupons-and-discounts"
+    },
+    {
+      "id": "rounding",
+      "tier": "medium",
+      "points": 200,
+      "title": "Loose Leaf",
+      "where": "/stall/rounding",
+      "objective": "A tin of saffron is 11.00, one token more than you have. The stall also sells tea by the gram and takes it back, rounding 'in the customer's favour'. Earn the missing token.",
+      "hints": [
+        "Tea is 0.40 tokens per 100 grams. What does one gram cost? The till works in whole cents.",
+        "One gram costs 0.4 of a cent, which rounds to nothing. And what is the refund for one gram, rounded up?",
+        "Buy one gram (free) and return one gram (one cent), a hundred times: for i in $(seq 100); do curl -s -o /dev/null -b 'sm_session=...' http://127.0.0.1:8230/stall/rounding/tea -d grams=1; curl -s -o /dev/null -b 'sm_session=...' http://127.0.0.1:8230/stall/rounding/return -d grams=1; done"
+      ],
+      "technique": "Rounding in two directions: free to buy, paid to return",
+      "ref": "#cents-and-rounding"
+    },
+    {
+      "id": "giftcard",
+      "tier": "medium",
+      "points": 200,
+      "title": "Rise & Shine",
+      "where": "/stall/giftcard",
+      "objective": "The wedding cake is 30.00. The bakery sells gift cards worth 10.00 and has a coupon for 30% off the basket, all day. Bake yourself some money.",
+      "hints": [
+        "What exactly does the coupon take 30% off? Put only a gift card in the basket and apply it.",
+        "A card worth 10.00 costs 7.00 with the coupon. The code is on the receipt, and the stall adds it to your tokens. Three tokens out of nothing.",
+        "Repeat: basket = gift cards, LOAF30, pay, redeem the codes. Buy several cards at once as your purse grows. The coupon works on the cake too."
+      ],
+      "technique": "Infinite money: a discount on something that is worth its face value",
+      "ref": "#infinite-money"
+    },
+    {
+      "id": "workflow",
+      "tier": "medium",
+      "points": 200,
+      "title": "Net Gains",
+      "where": "/stall/workflow",
+      "objective": "A lobster is 55.00. You pay at the till, then collect at the hatch. The till will not take your order. Go to the hatch.",
+      "hints": [
+        "Buy a mackerel with your proxy open and write down every address the browser goes through, from the basket to the receipt.",
+        "After paying, the till sends you to /stall/workflow/confirm?order=N, and that is where the order becomes 'shipped'. Does the hatch ask the till anything?",
+        "Put a lobster in the basket and press Pay: you get an order number and a till that refuses. Then open /stall/workflow/confirm?order=THAT_NUMBER yourself."
+      ],
+      "technique": "Skipping a step: the last step never checks the one before",
+      "ref": "#skipping-a-step"
+    },
+    {
+      "id": "callback",
+      "tier": "hard",
+      "points": 300,
+      "title": "Prime Cuts",
+      "where": "/stall/callback",
+      "objective": "The rib of beef is 52.00. The butcher does not handle tokens: a payment company, MarketPay, takes the payment and tells the stall when it is done. MarketPay declines you. Tell the stall yourself.",
+      "hints": [
+        "Take an order as far as the 'Continue to MarketPay' page and read the form. Besides the order number it carries two addresses.",
+        "notify_url is where MarketPay tells the stall that the order is paid. It is an address on the stall's own site, and it has to be reachable by somebody who is not signed in.",
+        "curl -s http://127.0.0.1:8230/stall/callback/ipn -d 'order=YOUR_ORDER&status=paid', then open /order/YOUR_ORDER."
+      ],
+      "technique": "A forged payment notification: the callback is not authenticated",
+      "ref": "#the-payment-notice"
+    },
+    {
+      "id": "voucher",
+      "tier": "hard",
+      "points": 300,
+      "title": "Second Crack",
+      "where": "/stall/voucher",
+      "objective": "The good tin of beans is 19.00. New customers get one welcome stamp worth 5.00, once. One is not enough. Get it more than once.",
+      "hints": [
+        "Press the button twice: the second time is refused. The stall checks whether you have had your stamp, then gives it, then writes down that you have had it. In that order, and the stamp machine is slow.",
+        "Requests that arrive before the first one has finished all see a card with no stamp. Send several at the same moment instead of one after the other.",
+        "On a fresh start: seq 12 | xargs -P 12 -I{} curl -s -o /dev/null -b 'sm_session=...' -X POST http://127.0.0.1:8230/stall/voucher/redeem, then look at your tokens."
+      ],
+      "technique": "Race condition: one action many times at once (check, then act, then record)",
+      "ref": "#the-same-thing-many-times-at-once"
+    },
+    {
+      "id": "basket",
+      "tier": "hard",
+      "points": 300,
+      "title": "Stem & Petal",
+      "where": "/stall/basket",
+      "objective": "The wedding arch is 80.00. The florist takes payment first and wraps afterwards, and wrapping takes a moment. Pay for tulips. Leave with the arch.",
+      "hints": [
+        "Buy a bunch of tulips and notice how long Pay takes. Something happens between taking your tokens and writing the receipt.",
+        "The florist charges for the basket as it is when you press Pay, and wraps the basket as it is when the wrapping starts. Those are two different moments, and the basket is yours to change in between.",
+        "Tulips in the basket, then two requests a fraction of a second apart: (curl -s -o /dev/null -b 'sm_session=...' -X POST http://127.0.0.1:8230/stall/basket/checkout & sleep 0.3; curl -s -o /dev/null -b 'sm_session=...' http://127.0.0.1:8230/stall/basket/basket -d 'sku=arch&qty=1'; wait), then look at My orders."
+      ],
+      "technique": "Race condition between two endpoints: the basket changes after it was priced",
+      "ref": "#two-different-requests-at-once"
+    },
+    {
+      "id": "loyalty",
+      "tier": "final",
+      "points": 500,
+      "title": "Cork & Barrel",
+      "where": "/stall/loyalty",
+      "objective": "A magnum of champagne is 16.00. The wine stall has a stamp card, one stamp for every whole token spent and ten stamps for a token, and it takes returns. No single rule here is wrong. Find the two that do not agree.",
+      "hints": [
+        "List what the stall lets you do: buy, return an order from its receipt, turn stamps into tokens. Do each once and watch two numbers: your tokens and your stamps.",
+        "Buy a bottle: tokens go down, stamps go up. Return it: tokens come back. What happens to the stamps?",
+        "Buy a house red (10 stamps), return it (10.00 back), turn the stamps into a token. You are one token up. Six rounds make a magnum."
+      ],
+      "technique": "Two rules that do not agree: a refund that does not undo the reward",
+      "ref": "#rewards-that-survive-a-refund"
+    }
+  ]
+}
