@@ -405,6 +405,20 @@ services:
     networks: [websockets]
     depends_on: [hub]
 
+  prototype-pollution:
+    build:
+      context: .
+      dockerfile: labs/prototype-pollution/Dockerfile
+    image: websec-labs/prototype-pollution
+    init: true
+    ports:
+      - "127.0.0.1:8460:8460"
+      - "127.0.0.1:8461:8461"
+    volumes:
+      - registry:/run/websec/registry
+    networks: [prototype-pollution]
+    depends_on: [hub]
+
 # One small network per lab, so that the labs do not see each other. (Docker keeps bridge
 # networks apart. A few engines route between them anyway; nothing here depends on it.)
 # The subnets are fixed and tiny, a /28 each out of 10.213.208.0/21: left to itself Docker
@@ -436,6 +450,7 @@ networks:
   host-header: { ipam: { config: [{ subnet: 10.213.209.96/28 }] } }
   clickjacking: { ipam: { config: [{ subnet: 10.213.209.112/28 }] } }
   websockets: { ipam: { config: [{ subnet: 10.213.209.128/28 }] } }
+  prototype-pollution: { ipam: { config: [{ subnet: 10.213.209.144/28 }] } }
 
 volumes:
   registry:

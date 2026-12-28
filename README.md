@@ -45,6 +45,7 @@ keeps your progress, checks your flags and, if you want them, gives hints.
 | [Host header attacks](labs/host-header) | **Gantry**, a small hosting company's server: fifty sites behind one address and a proxy or three in front. A hidden virtual host, a control room that trusts `Host`, reset links written with `Host`, `X-Forwarded-Host` and `Forwarded`, a tenant chosen by `Host`, a health check that calls whatever name it is given, an edge that connects to it, a port that carries markup, a name that ends up in a query, and an intranet behind three small trusts. | 11 | http://127.0.0.1:8500 |
 | [Clickjacking](labs/clickjacking) | **Quorum**, the members' site of a residents' association, and committee members who press what a page tells them to. An invisible frame, a header browsers ignore, a field filled from the address, a page that empties itself when framed, a confirmation in another place, a mobile version without headers, a visitor who clicks anywhere, an office only its own site may frame, a click that ends in script, and a double click with no frame at all. | 10 | http://127.0.0.1:8480 |
 | [WebSockets](labs/websockets) | **Paddle**, live bidding for a small auction house: the saleroom is one open line of JSON messages. A message type no page sends, a room behind a sign-in the line never asks for, an invoice by its number, a role the client announces, a search that never met the web filter, a question the clerk's page writes as HTML, cross-site WebSocket hijacking, an Origin check that lets `null` in, a PIN lock tied to a header, and a till behind a cookie, an origin and a ticket. | 10 | http://127.0.0.1:8440 |
+| [Prototype pollution](labs/prototype-pollution) | **Heirloom**, a seed bank in ten rooms, each a small Node program with a JavaScript world of its own. A `__proto__` field on one card, a merge that walks into the prototype, a key every object answers to, a fix that forgot `constructor`, a dotted setting that names a file, a booking that sends the depot's token away, two pages polluted from their own address, `NODE_OPTIONS` inherited by a child process, and a word filter in front of EJS 3.1.6. | 10 | http://127.0.0.1:8460 |
 
 The hub is at **http://127.0.0.1:8000**.
 
@@ -125,6 +126,7 @@ Everything is published on `127.0.0.1` only.
 | 8400, 8401 | GraphQL: app and exploit server |
 | 8420, 8421, 8422 | OAuth: app, exploit server and identity server |
 | 8440, 8441 | WebSockets: app (pages and sockets) and exploit server |
+| 8460, 8461 | Prototype pollution: app and exploit server |
 | 8480, 8481, 8482 | Clickjacking: app, exploit server and suggestion box |
 | 8500, 8501, 8502 | Host header: web server, exploit server and edge |
 
@@ -168,7 +170,7 @@ websec-labs/
 │   └── exploit-server/         the attacker's web server
 ├── labs/
 │   ├── sql-injection/        lab.json, Dockerfile, app/, db/, reference/, tests/solve.py
-│   ├── xss/  csrf/  cors/  open-redirect/  graphql/  oauth/  clickjacking/  websockets/    with a victim's browser
+│   ├── xss/  csrf/  cors/  open-redirect/  graphql/  oauth/  clickjacking/  websockets/  prototype-pollution/    with a victim's browser
 │   ├── ssrf/  xxe/  ssti/  nosql-injection/  host-header/    server-side: with services of their own inside the lab
 │   ├── command-injection/  file-inclusion/  file-upload/  deserialization/    one program and one system user per challenge
 │   └── idor/  access-control/  jwt/  authentication/  business-logic/  info-disclosure/  type-juggling/
@@ -181,7 +183,7 @@ files and needs nothing else to list a new lab.
 
 ## Roadmap
 
-One lab per common web vulnerability, same format every time. Next: prototype pollution, web cache poisoning and request smuggling.
+One lab per common web vulnerability, same format every time. Next: web cache poisoning and request smuggling.
 
 ## License and disclaimer
 

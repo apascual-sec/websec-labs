@@ -1,7 +1,6 @@
 {
   "classic": [],
   "planned": [
-    "Prototype pollution",
     "HTTP request smuggling",
     "Web cache poisoning"
   ]
