@@ -189,6 +189,10 @@ files and needs nothing else to list a new lab.
 
 One lab per common web vulnerability, same format every time. Every lab on the list is built: twenty-eight labs and 289 challenges.
 
+## Authors
+
+Aleix Pascual and Álvaro Berná.
+
 ## License and disclaimer
 
 Released under the [MIT License](LICENSE). Fonts bundled with the labs are under the SIL Open Font
